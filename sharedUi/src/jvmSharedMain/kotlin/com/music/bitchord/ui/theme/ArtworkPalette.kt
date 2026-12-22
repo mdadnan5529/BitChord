@@ -104,6 +104,22 @@ fun rememberArtworkPalette(
     keyColors: ArtworkKeyColors? = null,
 ): ArtworkPalette {
     val scheme = MaterialTheme.colorScheme
+    if (LocalGpmPhoneTheme.current) {
+        val bg = if (dark) GpmTokens.DarkBackground else GpmTokens.LightBackground
+        val elevated = if (dark) GpmTokens.DarkCardSurface else GpmTokens.LightCardSurface
+        val onBg = if (dark) GpmTokens.DarkOnSurface else GpmTokens.LightOnSurface
+        val onBgVariant = if (dark) GpmTokens.DarkOnSurfaceVariant else GpmTokens.LightOnSurfaceVariant
+        val divider = if (dark) GpmTokens.DarkDivider else GpmTokens.LightDivider
+        return ArtworkPalette(
+            background = bg,
+            wash = bg,
+            elevated = elevated,
+            accent = GpmTokens.Orange,
+            onBackground = onBg,
+            onBackgroundVariant = onBgVariant,
+            divider = divider,
+        )
+    }
     val reduceAnimation by PlayerPlatform.host.settings.reduceAnimation.collectAsStateWithLifecycle()
     // Always asked, so the composable call is unconditional; handed nothing to
     // read when the colours are already in hand.

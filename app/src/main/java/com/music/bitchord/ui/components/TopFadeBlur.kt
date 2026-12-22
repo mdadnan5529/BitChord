@@ -82,6 +82,7 @@ fun TopFadeBlur(
     pageColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) return
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -128,6 +129,7 @@ fun TopBarBlur(
     hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) return
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // FrostedTopBar supplies the solid surface when dynamic blur is reduced.
     if (reduceDynamicBlur) return

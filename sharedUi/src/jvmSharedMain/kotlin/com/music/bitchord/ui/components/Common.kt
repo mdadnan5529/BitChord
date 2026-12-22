@@ -4,6 +4,9 @@ import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
 import com.music.bitchord.ui.AppUi
+import com.music.bitchord.ui.theme.GpmTokens
+import com.music.bitchord.ui.theme.LocalGpmPhoneTheme
+import com.music.bitchord.ui.theme.gpmMaterialCard
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -512,6 +515,11 @@ private fun SongRowContent(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .gpmMaterialCard(
+                elevation = GpmTokens.CardElevation,
+                outerHorizontalPadding = 8.dp,
+                outerVerticalPadding = 3.dp,
+            )
             .alpha(if (unavailable) 0.45f else 1f)
             .background(activeBackground)
             .longPressMenuClickable(

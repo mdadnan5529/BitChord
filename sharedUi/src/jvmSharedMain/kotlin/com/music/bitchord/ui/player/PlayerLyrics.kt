@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.GpmTokens
+import com.music.bitchord.ui.theme.LocalGpmPhoneTheme
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -2148,9 +2151,10 @@ internal fun LyricsPanel(
             // the same floor rather than fading to nothing.
             val falloff = if (centerFocus) LINE_FALLOFF_ALPHA else LINE_FALLOFF_ALPHA_PHONE
             val step = distance.coerceAtMost(falloff.lastIndex)
+            val gpmLyrics = LocalGpmPhoneTheme.current
             val blur by animateDpAsState(
                 targetValue = when {
-                    !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
+                    gpmLyrics || !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
                     else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
                 },
                 animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
@@ -2612,16 +2616,17 @@ private fun PanelVoice(
         val vazirmatn = Font(Res.font.vazirmatn_regular)
         remember(style, vazirmatn) { style.copy(fontFamily = FontFamily(vazirmatn)) }
     } else style
+    val gpm = LocalGpmPhoneTheme.current
+    val gpmLineColor = when {
+        !gpm -> Color.White
+        isActive -> GpmTokens.Orange
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val gpmEffectiveStyle = if (gpm && isActive) {
+        lyricStyle.copy(fontWeight = FontWeight.Bold)
+    } else lyricStyle
+    val effectiveGlow = if (gpm) 0f else glowAlpha
     if (line.isWordSynced && !browsing) {
-        // Every word-synced line goes through the sweep, not just the playing
-        // one — a line that has already been sung is fully revealed and one
-        // still to come is not, which falls out of the same arithmetic.
-        //
-        // Running it only on the active line meant swapping this composable
-        // for a plain Text the instant a line handed over, and the two
-        // disagreed about the brightness of the words: the tail of the line
-        // popped up to meet the rest of it in a single frame. Animating the
-        // tail instead lets a finished line close up as it dims away.
         val tail by animateFloatAsState(
             targetValue = if (sung) 1f else UNSUNG_ALPHA,
             label = "lyricTail",
@@ -2629,23 +2634,19 @@ private fun PanelVoice(
         SweptLyricLine(
             line = line,
             clock = clock,
-            style = lyricStyle,
-            dimAlpha = tail,
+            style = gpmEffectiveStyle,
+            dimAlpha = if (gpm && isActive) 1f else tail,
             modifier = modifier,
-            glowAlpha = glowAlpha,
+            glowAlpha = effectiveGlow,
             glowRoom = room,
-            feather = isActive,
-            rise = rise,
+            feather = !gpm && isActive,
+            rise = !gpm && rise,
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = gpmLineColor,
         )
     } else if (line.isWordSynced) {
-        // Browsing: keep the sweep so sung lines stay fully lit and unsung
-        // ones stay dim. The active line keeps its glow and feather while
-        // browsing or picking; only the unfocused-row blur is removed there.
-        // Non-active lines get the same dim tail as when not browsing.
         val tail by animateFloatAsState(
             targetValue = if (sung) 1f else UNSUNG_ALPHA,
             label = "lyricTail",
@@ -2653,28 +2654,19 @@ private fun PanelVoice(
         SweptLyricLine(
             line = line,
             clock = clock,
-            style = lyricStyle,
-            dimAlpha = tail,
+            style = gpmEffectiveStyle,
+            dimAlpha = if (gpm && isActive) 1f else tail,
             modifier = modifier,
-            glowAlpha = glowAlpha,
+            glowAlpha = effectiveGlow,
             glowRoom = room,
-            feather = isActive,
-            rise = rise,
+            feather = !gpm && isActive,
+            rise = !gpm && rise,
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = gpmLineColor,
         )
     } else {
-        // No word timings, so there is no sweep to light the words as they are
-        // sung: the line lights whole, the moment it starts.
-        //
-        // It still has to hold itself back until then. The parent's falloff
-        // alone left a line not yet sung reading brighter here than the same
-        // line does on a word-synced source, where the unsung words sit at
-        // [UNSUNG_ALPHA] underneath it — the two have to agree about what "not
-        // yet" looks like, or changing provider changes the panel rather than
-        // the words. Lyrics with no timing at all are all "now", and stay lit.
         val lit by animateFloatAsState(
             targetValue = if (!synced || sung || isActive) 1f else UNSUNG_ALPHA,
             label = "lyricLit",
@@ -2682,8 +2674,8 @@ private fun PanelVoice(
         var layout by remember(line.text) { mutableStateOf<TextLayoutResult?>(null) }
         Text(
             text = line.text,
-            style = lyricStyle,
-            color = Color.White.copy(alpha = lit),
+            style = gpmEffectiveStyle,
+            color = if (gpm) gpmLineColor.copy(alpha = if (isActive) 1f else 0.72f) else Color.White.copy(alpha = lit),
             onTextLayout = { layout = it },
             modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),
         )

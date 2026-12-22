@@ -90,3 +90,13 @@ const val MENU_FROST_ALPHA = 0.80f
 
 /** The menu panel's charcoal, and the player's — which is dark whatever the theme. */
 val MenuFrostDark = Color(0xFF1C1C1E)
+
+/** Flat zero-blur Haze style matching solid Material 1.0 surfaces for GPM mode. */
+fun flatGpmHazeStyle(fill: Color): HazeStyle = HazeStyle(
+    backgroundColor = fill,
+    tints = listOf(HazeTint(fill)),
+    blurRadius = 0.dp,
+    noiseFactor = 0f,
+    fallbackTint = HazeTint(fill),
+)
+

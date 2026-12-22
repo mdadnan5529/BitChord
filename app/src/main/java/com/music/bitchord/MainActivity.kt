@@ -477,48 +477,32 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
-                // The glass surfaces sample this layer, and a layer records only
-                // what is drawn into it — which, for BitChord, is a page that
-                // paints no background of its own. Everywhere a page is not
-                // showing artwork the recording is transparent, so the glass had
-                // nothing to blur there and you saw straight through it to the
-                // sharp page underneath: album art came through the bar blurred
-                // and text came through it untouched. The window's background is
-                // the floor the pages have always been drawn against, so it is
-                // laid down here too and the recording is opaque like the screen.
-                val windowBackground = MaterialTheme.colorScheme.background
-                val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
-                    {
-                        drawRect(windowBackground)
-                        drawContent()
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val isGpmPhone = maxWidth < 600.dp
+                val measuredWidth = maxWidth
+                val measuredHeight = maxHeight
+                BitChordTheme(darkTheme = darkTheme, font = appFont, gpmPhone = isGpmPhone) {
+                    val windowBackground = MaterialTheme.colorScheme.background
+                    val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
+                        {
+                            drawRect(windowBackground)
+                            drawContent()
+                        }
                     }
-                }
-                val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
-                CompositionLocalProvider(
-                    LocalOverscrollFactory provides iosOverscrollFactory,
-                    LocalLiquidGlassEnabled provides liquidGlassEnabled,
-                    LocalAppBackdrop provides appBackdrop,
-                ) {
-                // The window's width, measured rather than asked for.
-                //
-                // `Configuration.screenWidthDp` is the wrong question here: in a
-                // freeform or desktop window it can report the display rather
-                // than the window it is actually in, and it lands a beat late
-                // when that window is dragged. The layout downstream splits in
-                // two on the strength of this number and sizes both halves from
-                // it, so a stale one is a player pane sized for a window that no
-                // longer exists and a page squeezed to a sliver to pay for it.
-                // A measured constraint cannot be stale — it is the very width
-                // the split is about to be laid out in.
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    BitChordApp(
-                        darkTheme = darkTheme,
-                        windowWidth = maxWidth,
-                        windowHeight = maxHeight,
-                        appBackdrop = appBackdrop,
-                    )
-                }
+                    val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
+                    CompositionLocalProvider(
+                        LocalOverscrollFactory provides iosOverscrollFactory,
+                        com.music.bitchord.ui.theme.LocalGpmPhoneTheme provides isGpmPhone,
+                        LocalLiquidGlassEnabled provides (liquidGlassEnabled && !isGpmPhone),
+                        LocalAppBackdrop provides appBackdrop,
+                    ) {
+                        BitChordApp(
+                            darkTheme = darkTheme,
+                            windowWidth = measuredWidth,
+                            windowHeight = measuredHeight,
+                            appBackdrop = appBackdrop,
+                        )
+                    }
                 }
             }
         }
@@ -594,13 +578,9 @@ private fun BitChordApp(
     val hazeState = remember { HazeState() }
     // Recording the backdrop layer costs a draw pass, so it only runs when a
     // liquid-glass surface (the nav bar or artwork-page back button) can sample it.
-    val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported()
-    // "Reduce dynamic blur" keeps the glass bar's *shape* — the folding
-    // now-playing-and-tabs component is a layout, not an effect, and dropping
-    // back to the two stacked bars would be answering a question about material
-    // with a different screen. What it drops is the sampling: the surfaces fill
-    // solid (see [Modifier.liquidGlass]) and the whole-page layer recording
-    // below goes with them, which is the part that costs a draw pass.
+    val isGpmPhone = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
+    var gpmPlaylistsSelected by rememberSaveable { mutableStateOf(false) }
+    val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported() && !isGpmPhone
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
@@ -908,7 +888,7 @@ private fun BitChordApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
+        dark = !darkTheme && !isGpmPhone && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
@@ -2564,10 +2544,17 @@ private fun BitChordApp(
     // under the status bar inset, and that inset varies by device and by window,
     // so a fixed number only ever lines up on the one device it was picked on.
     // See [topBarContentPadding].
-    val listPadding = PaddingValues(
-        top = topBarContentPadding(),
-        bottom = if (player.song != null) 210.dp else 140.dp,
-    )
+    val listPadding = if (isGpmPhone) {
+        PaddingValues(
+            top = 8.dp,
+            bottom = if (player.song != null) 88.dp else 20.dp,
+        )
+    } else {
+        PaddingValues(
+            top = topBarContentPadding(),
+            bottom = if (player.song != null) 210.dp else 140.dp,
+        )
+    }
 
     // What colour the page currently under the bars is. The fades either end
     // of the screen are flat colour wherever their blur has least to say, so
@@ -3007,6 +2994,7 @@ private fun BitChordApp(
                     scope.launch { c.clearUserQueueWithUndo() }
                 }
             },
+            onCollapse = dismissPlayer,
         )
     }
 
@@ -3076,12 +3064,51 @@ private fun BitChordApp(
         // and Box are, this page area inlined into BitChordApp put its bytecode
         // past the JVM's 64KB method limit ("Method too large") under Kotlin 2.4.
         Isolated {
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
-            ) {
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+            val gpmTopTab = when {
+                selectedTab == TAB_HOME -> com.music.bitchord.ui.components.GpmTopTab.HOME
+                gpmPlaylistsSelected -> com.music.bitchord.ui.components.GpmTopTab.PLAYLISTS
+                else -> com.music.bitchord.ui.components.GpmTopTab.LIBRARY
+            }
+            val gpmShowTabs = route == null && detail == null && selectedMoodGenre == null &&
+                (selectedTab == TAB_HOME || selectedTab == TAB_LIBRARY)
+            val gpmShowBack = route != null || detail != null || selectedMoodGenre != null
+            val gpmTitle = when (route) {
+                AppRoute.Spotify -> stringResource(R.string.spotify)
+                AppRoute.Downloads -> stringResource(R.string.downloads)
+                AppRoute.Discord -> "Discord"
+                AppRoute.History -> stringResource(R.string.history)
+                is AppRoute.LibraryShowAll -> route.shelf.title
+                is AppRoute.ArtistShelf -> route.shelf.title
+                AppRoute.Moods -> stringResource(R.string.find_your_mood)
+                AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+                AppRoute.Sources -> stringResource(R.string.sources)
+                AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+                AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
+                AppRoute.Connect -> stringResource(R.string.connect_to_pc)
+                AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
+                AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
+                AppRoute.Equalizer -> stringResource(R.string.equalizer)
+                AppRoute.Settings -> stringResource(R.string.settings)
+                is AppRoute.SettingsSection -> stringResource(route.category.title)
+                is AppRoute.SettingsChoice -> stringResource(route.choice.title)
+                AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+                AppRoute.Replay -> stringResource(R.string.replay)
+                null -> when {
+                    detail != null -> detail.title
+                    selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
+                    selectedTab == TAB_EXPLORE -> stringResource(R.string.explore)
+                    selectedTab == TAB_RADIO -> stringResource(R.string.radio)
+                    selectedTab == TAB_SEARCH -> stringResource(R.string.search)
+                    else -> "BitChord"
+                }
+            }
+            val shellBody: @Composable (Modifier) -> Unit = { bodyModifier ->
+                Row(
+                    bodyModifier
+                        .fillMaxSize()
+                        .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
+                ) {
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
                     AnimatedContent(
                         // Whatever is on top of the back stack — see [AppNavigator].
                         targetState = when {
@@ -3961,7 +3988,33 @@ private fun BitChordApp(
                                     pullState = mixesPull,
                                     contentPadding = listPadding,
                                 )
-                                else -> LibraryScreen(
+                                else -> if (isGpmPhone && gpmPlaylistsSelected) {
+                                    val ytPlaylists = (libraryState as? UiState.Success)?.data?.shelves
+                                        ?.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }
+                                        ?.items
+                                        .orEmpty()
+                                    val mergedPlaylists = remember(ytPlaylists, localPlaylistItems) {
+                                        val seen = HashSet<String>()
+                                        (ytPlaylists + localPlaylistItems).filter { item ->
+                                            val key = item.browseId ?: item.title
+                                            seen.add(key)
+                                        }
+                                    }
+                                    val playlistsShelf = remember(mergedPlaylists) {
+                                        HomeShelf(
+                                            title = YtMusicRepository.PLAYLISTS_SHELF,
+                                            items = mergedPlaylists,
+                                        )
+                                    }
+                                    LibraryGridPage(
+                                        shelf = playlistsShelf,
+                                        gridState = libraryShowAllGridState,
+                                        onItemClick = onLibraryItemClick,
+                                        onItemLongPress = onBrowseLongPress,
+                                        onNewPlaylist = { creatingPlaylist = true },
+                                        contentPadding = listPadding,
+                                    )
+                                } else LibraryScreen(
                                     signedIn = signedIn,
                                     state = libraryState,
                                     listState = libraryListState,
@@ -4063,6 +4116,7 @@ private fun BitChordApp(
                                 (header * fadeRamp)).coerceIn(0f, 1f)
                         }
                     }
+                    if (!isGpmPhone) {
                     if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
                         BottomFadeScrim(
                             pageColor = chromePageColor,
@@ -4560,8 +4614,143 @@ private fun BitChordApp(
                             onActiveTabTap = onActiveTabTap,
                         )
                     }
+                    } else {
+                        val gpmMiniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .navigationBarsPadding(),
+                        ) {
+                            QueueActionNoticeHost(queueNotice)
+                            player.song?.let { song ->
+                                MiniPlayer(
+                                    song = song,
+                                    isPlaying = player.isPlaying,
+                                    isLoading = playPauseBusy,
+                                    animationsActive = !showNowPlaying,
+                                    hazeState = hazeState,
+                                    onPlayPause = { togglePlayPause() },
+                                    onNext = { controller?.seekToNextMediaItem() },
+                                    onPrevious = { controller?.seekToPrevious() },
+                                    onExpand = if (reducePlayerMotion) {
+                                        { showNowPlaying = true }
+                                    } else {
+                                        playerSheetMotion::open
+                                    },
+                                    controlsLocked = controlsLocked,
+                                    onBlockedControl = showHostOnlyNotice,
+                                    dock = activeDock,
+                                    pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    autoMixArtwork = gpmMiniArtwork,
+                                )
+                            }
+                        }
+                    }
                 }
-
+            }
+            }
+            if (isGpmPhone) {
+                val gpmSearchAccessory: (@Composable () -> Unit)? = if (
+                    selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
+                ) {
+                    {
+                        val keyboard = LocalSoftwareKeyboardController.current
+                        LaunchedEffect(searchFocusRequested) {
+                            if (searchFocusRequested) {
+                                searchFieldFocus.requestFocus()
+                                keyboard?.show()
+                                searchFocusRequested = false
+                            }
+                        }
+                        SearchField(
+                            query = query,
+                            onQueryChange = viewModel::onQueryChange,
+                            onSubmit = viewModel::submitSearch,
+                            focusRequester = searchFieldFocus,
+                            placeholder = org.jetbrains.compose.resources.stringResource(
+                                if (searchSource == SearchSource.LIBRARY) {
+                                    SharedRes.string.search_library_hint
+                                } else if (searchSource == SearchSource.ADDONS) {
+                                    SharedRes.string.search_addons_hint
+                                } else {
+                                    SharedRes.string.search_hint
+                                },
+                            ),
+                        )
+                    }
+                } else null
+                com.music.bitchord.ui.components.GpmPhoneShell(
+                    title = gpmTitle,
+                    account = account,
+                    selectedTab = gpmTopTab,
+                    showTabs = gpmShowTabs,
+                    showBack = gpmShowBack,
+                    onBack = goBack,
+                    onSelectTopTab = { tab ->
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        when (tab) {
+                            com.music.bitchord.ui.components.GpmTopTab.HOME -> {
+                                gpmPlaylistsSelected = false
+                                selectedTab = TAB_HOME
+                            }
+                            com.music.bitchord.ui.components.GpmTopTab.LIBRARY -> {
+                                gpmPlaylistsSelected = false
+                                selectedTab = TAB_LIBRARY
+                            }
+                            com.music.bitchord.ui.components.GpmTopTab.PLAYLISTS -> {
+                                gpmPlaylistsSelected = true
+                                selectedTab = TAB_LIBRARY
+                            }
+                        }
+                    },
+                    onOpenSearch = {
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        gpmPlaylistsSelected = false
+                        selectedTab = TAB_SEARCH
+                        viewModel.onQueryChange("")
+                        searchFocusRequested = true
+                    },
+                    onOpenExplore = {
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        gpmPlaylistsSelected = false
+                        selectedTab = TAB_EXPLORE
+                    },
+                    onOpenRadio = {
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        gpmPlaylistsSelected = false
+                        selectedTab = TAB_RADIO
+                    },
+                    onOpenHistory = {
+                        navigator.push(AppRoute.History)
+                        viewModel.loadHistory()
+                    },
+                    onOpenDownloads = { navigator.push(AppRoute.Downloads) },
+                    onOpenReplay = { navigator.push(AppRoute.Replay) },
+                    onOpenEqualizer = { navigator.push(AppRoute.Equalizer) },
+                    onOpenSources = { navigator.push(AppRoute.Sources) },
+                    onOpenListenTogether = { navigator.push(AppRoute.ListenTogether) },
+                    onOpenSettings = { navigator.push(AppRoute.Settings) },
+                    onCreatePlaylist = { creatingPlaylist = true },
+                    onOpenAccount = {
+                        if (signedIn) {
+                            viewModel.loadChannels()
+                            showAccountSelector = true
+                        } else {
+                            navigator.push(AppRoute.Settings)
+                        }
+                    },
+                    searchAccessory = gpmSearchAccessory,
+                ) {
+                    shellBody(Modifier)
+                }
+            } else {
+                shellBody(Modifier)
             }
         }
 

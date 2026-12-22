@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.GpmTokens
+import com.music.bitchord.ui.theme.LocalGpmPhoneTheme
+import com.music.bitchord.ui.theme.gpmMaterialCard
+
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -150,11 +154,14 @@ private fun MoodGenreCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val gpm = LocalGpmPhoneTheme.current
+    val cardShape = if (gpm) GpmTokens.CardShape else MOOD_CARD_SHAPE
     MoodGenreSleeve(
         item = item,
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
-            .clip(MOOD_CARD_SHAPE)
+            .gpmMaterialCard(elevation = GpmTokens.TileElevation)
+            .clip(cardShape)
             .clickable(onClick = onClick),
     )
 }

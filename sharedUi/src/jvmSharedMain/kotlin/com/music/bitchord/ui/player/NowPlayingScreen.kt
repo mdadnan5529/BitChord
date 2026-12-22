@@ -985,6 +985,7 @@ fun NowPlayingScreen(
      * rather than a still of it.
      */
     onLiveCanvasChanged: (Boolean) -> Unit = {},
+    onCollapse: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -1083,6 +1084,42 @@ fun NowPlayingScreen(
     // that asked: the queue can move on to a song while it is still sideways.
     var fullscreenRequested by remember { mutableStateOf(false) }
     val sideways = landscapePlayerAvailable(windowWidth, windowHeight)
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current && !sideways) {
+        GpmNowPlayingScreen(
+            song = song,
+            remoteArtUrl = remoteArt,
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            position = position,
+            durationMs = durationMs,
+            queue = queue,
+            queueIndex = queueIndex,
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            repeatMode = repeatMode,
+            shuffleEnabled = shuffleEnabled,
+            likeStatus = likeStatus,
+            lyrics = lyrics,
+            lyricsSource = lyricsSource,
+            lyricsUnavailable = lyricsUnavailable,
+            onToggleLike = onToggleLike,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onPrevious = onPrevious,
+            onSeek = onSeek,
+            onSeekFraction = onSeekFraction,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat,
+            onJumpTo = onJumpTo,
+            onRemoveFromQueue = onRemoveFromQueue,
+            onOpenMenu = onOpenMenu,
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+            onCollapse = onCollapse,
+            modifier = modifier,
+        )
+        return
+    }
     val artworkGate = autoMixArtworkGate()
     val canvasPair = rememberAutoMixCanvasPair(coverEntry, queue, isPlaying, sideways, fullCanvasWindow, fullBleedArt, artworkGate)
     val pair = canvasPair.visual?.takeIf { artworkGate.allows(it.generation) && it.contains(coverEntry) }

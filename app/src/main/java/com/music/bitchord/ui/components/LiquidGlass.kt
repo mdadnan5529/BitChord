@@ -144,6 +144,9 @@ fun Modifier.lightweightLiquidGlass(
     shape: CornerBasedShape,
     fallbackColor: Color,
 ): Modifier {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) {
+        return clip(shape).background(color = MaterialTheme.colorScheme.surfaceVariant, shape = shape)
+    }
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
@@ -181,6 +184,7 @@ fun Modifier.lightweightLiquidGlass(
  */
 @Composable
 fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) return this
     if (!LocalLiquidGlassEnabled.current || !isGlassSupported()) return this
     val shapeProvider = remember(shape) { ShapeProvider { shape } }
     return then(
@@ -217,6 +221,9 @@ fun Modifier.liquidGlass(
     /** Drawn over the glass in place of the theme's default tint, when set. */
     surfaceTint: Color? = null,
 ): Modifier {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) {
+        return background(MaterialTheme.colorScheme.surfaceVariant, shape)
+    }
     if (!isGlassSupported()) return this
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur) {

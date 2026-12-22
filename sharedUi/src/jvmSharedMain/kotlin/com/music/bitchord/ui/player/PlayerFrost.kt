@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.MENU_FROST_ALPHA
 import com.music.bitchord.ui.components.MenuFrostDark
 import com.music.bitchord.ui.components.liveMenuFrost
+import com.music.bitchord.ui.theme.GpmTokens
+import com.music.bitchord.ui.theme.LocalGpmPhoneTheme
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -89,22 +91,24 @@ internal fun FrostedPlayerFrame(
     overlays: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (frost != null && !live) {
+    val gpm = LocalGpmPhoneTheme.current
+    val effectiveFrost = if (gpm) null else frost
+    if (effectiveFrost != null && !live) {
         val open by rememberUpdatedState(overlayOpen)
-        LaunchedEffect(frost) {
+        LaunchedEffect(effectiveFrost) {
             snapshotFlow { open() }.collectLatest { up ->
                 if (up) {
-                    frost.capture()
+                    effectiveFrost.capture()
                 } else {
                     // Not until the last panel has played its way out.
                     delay(FROST_RELEASE_DELAY_MS)
-                    frost.release()
+                    effectiveFrost.release()
                 }
             }
         }
     }
     Box(modifier.fillMaxSize()) {
-        val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
+        val source = if (effectiveFrost != null) with(effectiveFrost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
             CompositionLocalProvider(
                 LocalPlayerChrome provides chrome,
@@ -112,7 +116,7 @@ internal fun FrostedPlayerFrame(
                 content = content,
             )
         }
-        CompositionLocalProvider(LocalPlayerFrost provides frost?.takeIf { !live }) {
+        CompositionLocalProvider(LocalPlayerFrost provides effectiveFrost?.takeIf { !live }) {
             overlays()
         }
     }
@@ -135,6 +139,9 @@ fun Modifier.playerMenuSurface(
     /** How much of the charcoal slab covers the frost. */
     slabAlpha: Float = MENU_FROST_ALPHA,
 ): Modifier {
+    if (LocalGpmPhoneTheme.current) {
+        return clip(shape).background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
+    }
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = LocalPlayerFrost.current
     return clip(shape).then(
@@ -154,6 +161,11 @@ fun Modifier.playerMenuSurface(
  */
 @Composable
 fun Modifier.playerBarSurface(shape: Shape, hazeState: HazeState?): Modifier {
+    if (LocalGpmPhoneTheme.current) {
+        return clip(shape)
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline, shape)
+    }
     val plain by PlayerSettings.disableBlendEffects.collectAsStateWithLifecycle()
     // Thinner than the menu's 60%: the menu's frost also draws the colour up 1.8×,
     // which haze can't, so the same slab here reads as near-solid charcoal.

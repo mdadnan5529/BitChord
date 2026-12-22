@@ -48,6 +48,34 @@ private val LightColors = lightColorScheme(
     outline = Color(0xFFE5E5EA),
 )
 
+private val GpmDarkColors = darkColorScheme(
+    primary = GpmTokens.Orange,
+    onPrimary = Color.White,
+    secondary = GpmTokens.Orange,
+    onSecondary = Color.White,
+    background = GpmTokens.DarkBackground,
+    onBackground = GpmTokens.DarkOnSurface,
+    surface = GpmTokens.DarkSurface,
+    onSurface = GpmTokens.DarkOnSurface,
+    surfaceVariant = GpmTokens.DarkCardSurface,
+    onSurfaceVariant = GpmTokens.DarkOnSurfaceVariant,
+    outline = GpmTokens.DarkDivider,
+)
+
+private val GpmLightColors = lightColorScheme(
+    primary = GpmTokens.Orange,
+    onPrimary = Color.White,
+    secondary = GpmTokens.Orange,
+    onSecondary = Color.White,
+    background = GpmTokens.LightBackground,
+    onBackground = GpmTokens.LightOnSurface,
+    surface = GpmTokens.LightSurface,
+    onSurface = GpmTokens.LightOnSurface,
+    surfaceVariant = GpmTokens.LightCardSurface,
+    onSurfaceVariant = GpmTokens.LightOnSurfaceVariant,
+    outline = GpmTokens.LightDivider,
+)
+
 /**
  * SF Pro Display, the face Apple Music itself is set in, drawn one weight
  * lighter than it is asked for.
@@ -167,11 +195,18 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
+    gpmPhone: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
+    val colorScheme = when {
+        gpmPhone && darkTheme -> GpmDarkColors
+        gpmPhone -> GpmLightColors
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colorScheme,
         typography = when {
             isPersian -> VazirmatnTypography
             font == AppFont.LEGACY -> LegacyTypography

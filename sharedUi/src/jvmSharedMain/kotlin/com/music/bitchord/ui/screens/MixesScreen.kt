@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.GpmTokens
+import com.music.bitchord.ui.theme.LocalGpmPhoneTheme
+import com.music.bitchord.ui.theme.gpmMaterialCard
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -221,10 +225,12 @@ private fun StationTile(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(TILE_CORNER)
+    val gpm = LocalGpmPhoneTheme.current
+    val shape = if (gpm) GpmTokens.CardShape else RoundedCornerShape(TILE_CORNER)
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .gpmMaterialCard(elevation = GpmTokens.TileElevation)
             .clip(shape)
             .thumbnailBorder(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -323,12 +329,14 @@ private fun FeatureCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberArtworkPalette(item.thumbnailUrl, artPx = HEADER_ART_PX)
-    val shape = RoundedCornerShape(FEATURE_CORNER)
+    val gpm = LocalGpmPhoneTheme.current
+    val shape = if (gpm) GpmTokens.CardShape else RoundedCornerShape(FEATURE_CORNER)
     Column(
         modifier = modifier
+            .gpmMaterialCard(elevation = GpmTokens.TileElevation)
             .clip(shape)
             .thumbnailBorder(shape)
-            .background(palette.wash)
+            .background(if (gpm) MaterialTheme.colorScheme.surfaceVariant else palette.wash)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {

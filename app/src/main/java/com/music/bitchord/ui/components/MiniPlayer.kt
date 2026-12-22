@@ -384,10 +384,13 @@ fun MiniPlayer(
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(percent = 50)
+    val isGpmPhone = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
+    val shape = if (isGpmPhone) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(percent = 50)
+    val artCorner = if (isGpmPhone) 0.dp else ART_CORNER
+    val barSurface = if (isGpmPhone) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
     Box(
         modifier = modifier
-            .padding(horizontal = BAR_GUTTER)
+            .then(if (isGpmPhone) Modifier else Modifier.padding(horizontal = BAR_GUTTER))
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
@@ -404,8 +407,8 @@ fun MiniPlayer(
             )
             .clip(shape)
             .then(
-                if (reduceDynamicBlur) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
+                if (isGpmPhone || reduceDynamicBlur) {
+                    Modifier.background(barSurface)
                 } else {
                     Modifier.optimizedHazeEffect(
                         state = hazeState,
@@ -413,7 +416,13 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .then(
+                if (isGpmPhone) {
+                    Modifier.border(0.5.dp, MaterialTheme.colorScheme.outline, shape)
+                } else {
+                    Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+                },
+            )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
@@ -438,9 +447,9 @@ fun MiniPlayer(
             Box(
                 modifier = Modifier
                     .size(width = artWidth, height = 40.dp)
-                    .playerDockArt(dock, ART_CORNER)
-                    .clip(RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(RoundedCornerShape(ART_CORNER))
+                    .playerDockArt(dock, artCorner)
+                    .clip(RoundedCornerShape(artCorner))
+                    .thumbnailBorder(RoundedCornerShape(artCorner))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerArtwork(song, autoMixArtwork)
@@ -474,10 +483,11 @@ fun MiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val playTint = if (isGpmPhone) com.music.bitchord.ui.theme.GpmTokens.Orange else MaterialTheme.colorScheme.onBackground
             if (isLoading) {
                 Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = playTint,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(SPINNER_SIZE),
                     )
@@ -498,7 +508,7 @@ fun MiniPlayer(
                         playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
                         pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
                         contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
-                        tint = MaterialTheme.colorScheme.onBackground,
+                        tint = playTint,
                         modifier = Modifier.size(GLYPH_SIZE),
                     )
                 }

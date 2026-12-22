@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.GpmTokens
+import com.music.bitchord.ui.theme.LocalGpmPhoneTheme
+import com.music.bitchord.ui.theme.gpmMaterialCard
+
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -617,12 +621,15 @@ fun CompactTrackRow(
     /** A music video: its thumbnail at 16:9 rather than squared off. */
     isVideo: Boolean = false,
 ) {
+    val gpm = LocalGpmPhoneTheme.current
+    val artShape = if (gpm) GpmTokens.SharpShape else RoundedCornerShape(7.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .gpmMaterialCard(elevation = GpmTokens.CardElevation, outerVerticalPadding = 2.dp)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = if (gpm) 8.dp else 0.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(48.dp, isVideo)) {
@@ -632,8 +639,8 @@ fun CompactTrackRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(artShape)
+                    .thumbnailBorder(artShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -1043,17 +1050,21 @@ fun VideoShelfCard(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
+    val gpm = LocalGpmPhoneTheme.current
+    val artShape = if (gpm) GpmTokens.SharpShape else RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
+            .gpmMaterialCard(elevation = GpmTokens.CardElevation)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .contextClick(onLongPress)
+            .then(if (gpm) Modifier.padding(bottom = 8.dp) else Modifier),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .clip(artShape)
+                .thumbnailBorder(artShape)
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1105,14 +1116,19 @@ internal fun NewShelfCard(
     /** A full-colour mark drawn in place of [icon], for a card that stands for a brand. */
     logo: DrawableResource? = null,
 ) {
+    val gpm = LocalGpmPhoneTheme.current
+    val artShape = if (gpm) GpmTokens.SharpShape else RoundedCornerShape(12.dp)
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .gpmMaterialCard(elevation = GpmTokens.CardElevation)
+            .clickable(onClick = onClick)
+            .then(if (gpm) Modifier.padding(bottom = 8.dp) else Modifier),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(artShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1194,10 +1210,15 @@ internal fun ShelfCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    val gpm = LocalGpmPhoneTheme.current
+    val artShape = if (gpm) GpmTokens.SharpShape else RoundedCornerShape(12.dp)
+    val captionPad = if (gpm) 8.dp else 0.dp
     Column(
         modifier = modifier
+            .gpmMaterialCard(elevation = GpmTokens.TileElevation)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .contextClick(onLongPress)
+            .then(if (gpm) Modifier.padding(bottom = 8.dp) else Modifier),
     ) {
         when (item.browseId) {
             "local:downloads" -> {
@@ -1206,15 +1227,19 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(artShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    MeshGradientBackground(
-                        palette = palette,
-                        trackKey = "local:downloads",
-                        continuous = true,
-                        blurRadius = 24.dp,
-                    )
+                    if (gpm) {
+                        Box(Modifier.fillMaxSize().background(GpmTokens.Orange))
+                    } else {
+                        MeshGradientBackground(
+                            palette = palette,
+                            trackKey = "local:downloads",
+                            continuous = true,
+                            blurRadius = 24.dp,
+                        )
+                    }
                     Icon(
                         imageVector = BitChordIcons.Download,
                         contentDescription = null,
@@ -1248,8 +1273,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .clip(artShape)
+                        .thumbnailBorder(artShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     AsyncImage(
@@ -1264,7 +1289,9 @@ internal fun ShelfCard(
         }
         Spacer(Modifier.height(10.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = captionPad),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isPinned) {
@@ -1292,6 +1319,7 @@ internal fun ShelfCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = captionPad),
         )
     }
 }
