@@ -156,6 +156,8 @@ internal fun GpmNowPlayingScreen(
 
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableIntStateOf(GpmPlayerTab.COVER.ordinal) }
+    var showPipelineDialog by remember { mutableStateOf(false) }
+    val pipelineHaze = remember { dev.chrisbanes.haze.HazeState() }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
 
     // Keep ART/LYRICS tabs synchronized with horizontal swiping on the cover/lyrics pager.
@@ -169,11 +171,11 @@ internal fun GpmNowPlayingScreen(
         }
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding(),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         // Solid #EF6C00 header bar with collapse, title, overflow, and ART/LYRICS/QUEUE/INFO tabs.
         Surface(
@@ -324,6 +326,7 @@ internal fun GpmNowPlayingScreen(
                         lyricsSource = lyricsSource,
                         onOpenAlbum = onOpenAlbum,
                         onOpenArtist = onOpenArtist,
+                        onOpenPipeline = { showPipelineDialog = true },
                     )
                 }
             }
@@ -332,14 +335,15 @@ internal fun GpmNowPlayingScreen(
         // Flat solid neutral transport control deck with persistent #EF6C00 slider and play/pause FAB.
         Surface(
             color = MaterialTheme.colorScheme.surfaceVariant,
-            shadowElevation = 4.dp,
+            shadowElevation = 6.dp,
             shape = RectangleShape,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 18.dp),
             ) {
                 // Live source audio quality readout in crisp flat Material typography.
                 GpmQualityBadgeRow(
@@ -518,6 +522,14 @@ internal fun GpmNowPlayingScreen(
             }
         }
     }
+    if (showPipelineDialog) {
+        AudioPipelineDialog(
+            hazeState = pipelineHaze,
+            isPlaying = isPlaying,
+            onDismiss = { showPipelineDialog = false },
+        )
+    }
+    }
 }
 
 @Composable
@@ -532,14 +544,14 @@ private fun GpmCoverPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // Elevated geometric square album art card (no blur, no animated canvas).
+        // Elevated geometric square album art card balanced for tall modern screens.
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(0.86f)
                 .weight(1f, fill = false)
                 .aspectRatio(1f)
                 .shadow(elevation = 4.dp, shape = GpmTokens.CardShape, clip = false)
@@ -554,7 +566,7 @@ private fun GpmCoverPage(
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         Text(
             text = song.title,
@@ -781,7 +793,46 @@ private fun GpmTrackInfoPage(
     lyricsSource: LyricsSource?,
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
+    onOpenPipeline: () -> Unit,
 ) {
+    val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
+    val outputs = rememberAudioOutputs()
+    val activeOutput = outputs.firstOrNull { it.isActive }
+    val outputKindLabel = when (activeOutput?.kind) {
+        AudioOutputKind.USB -> "USB DAC (Direct/Digital)"
+        AudioOutputKind.WIRED -> "Wired Headphones / Line Out"
+        AudioOutputKind.BLUETOOTH -> when (activeOutput.form) {
+            BluetoothForm.BUDS -> "Bluetooth Earbuds (A2DP)"
+            BluetoothForm.HEADPHONES -> "Bluetooth Headphones (A2DP)"
+            BluetoothForm.SPEAKER -> "Bluetooth Speaker (A2DP)"
+            BluetoothForm.CAR -> "Bluetooth Car Audio (A2DP)"
+            BluetoothForm.UNKNOWN -> "Bluetooth Audio (A2DP)"
+        }
+        AudioOutputKind.HDMI -> "HDMI Digital Audio"
+        AudioOutputKind.PHONE -> "Phone Speaker"
+        AudioOutputKind.OTHER -> "External Audio Output"
+        null -> "Default System Output"
+    }
+    val routingMode = when {
+        outputFormat.bitPerfect -> "Bit-Perfect Exclusive"
+        outputFormat.dacLimited -> "Exclusive (DAC-Limited Conversion)"
+        activeOutput?.kind == AudioOutputKind.USB -> "Android Shared Mixer → USB DAC"
+        activeOutput?.kind == AudioOutputKind.BLUETOOTH -> "Encoded Bluetooth Transport"
+        else -> "Android Shared Audio Mixer"
+    }
+    val routingExplanation = when {
+        outputFormat.bitPerfect ->
+            "Audio samples bypass the Android system mixer and are sent bit-for-bit directly to your DAC at the track's native format."
+        outputFormat.dacLimited ->
+            "Audio bypasses the Android mixer directly to your USB DAC, converted to the highest format the DAC hardware accepts."
+        activeOutput?.kind == AudioOutputKind.USB ->
+            "Audio passes through the Android system mixer before being sent over USB to the connected DAC."
+        activeOutput?.kind == AudioOutputKind.BLUETOOTH ->
+            "Decoded PCM audio is re-encoded by Android's Bluetooth stack and transmitted wirelessly to the active sink."
+        else ->
+            "Decoded PCM audio is routed through Android's standard AudioFlinger mixer to the active output hardware."
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -789,6 +840,44 @@ private fun GpmTrackInfoPage(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        GpmInfoCard(title = "Sound Output & DAC Routing") {
+            GpmInfoRow(
+                "Output Device",
+                activeOutput?.name?.takeIf(String::isNotBlank) ?: outputKindLabel,
+            )
+            GpmInfoRow("Device Type", outputKindLabel)
+            GpmInfoRow("Routing Path", routingMode)
+            if (outputFormat.summary.isNotBlank()) {
+                GpmInfoRow("Output Format", outputFormat.summary)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = routingExplanation,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                color = GpmTokens.Orange,
+                shape = GpmTokens.CardShape,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenPipeline),
+            ) {
+                Text(
+                    text = "VIEW FULL AUDIO SIGNAL PIPELINE",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 10.dp),
+                )
+            }
+        }
+
         GpmInfoCard(title = "Track Metadata") {
             GpmInfoRow("Title", song.title)
             GpmInfoRow("Artist", song.artist) { onOpenArtist(song.artistId, song.artist) }

@@ -580,6 +580,7 @@ private fun BitChordApp(
     // liquid-glass surface (the nav bar or artwork-page back button) can sample it.
     val isGpmPhone = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     var gpmPlaylistsSelected by rememberSaveable { mutableStateOf(false) }
+    var gpmLocalSelected by rememberSaveable { mutableStateOf(false) }
     val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported() && !isGpmPhone
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
@@ -2547,7 +2548,7 @@ private fun BitChordApp(
     val listPadding = if (isGpmPhone) {
         PaddingValues(
             top = 8.dp,
-            bottom = if (player.song != null) 88.dp else 20.dp,
+            bottom = if (player.song != null) 104.dp else 32.dp,
         )
     } else {
         PaddingValues(
@@ -3066,6 +3067,7 @@ private fun BitChordApp(
         Isolated {
             val gpmTopTab = when {
                 selectedTab == TAB_HOME -> com.music.bitchord.ui.components.GpmTopTab.HOME
+                gpmLocalSelected -> com.music.bitchord.ui.components.GpmTopTab.LOCAL
                 gpmPlaylistsSelected -> com.music.bitchord.ui.components.GpmTopTab.PLAYLISTS
                 else -> com.music.bitchord.ui.components.GpmTopTab.LIBRARY
             }
@@ -3988,7 +3990,39 @@ private fun BitChordApp(
                                     pullState = mixesPull,
                                     contentPadding = listPadding,
                                 )
-                                else -> if (isGpmPhone && gpmPlaylistsSelected) {
+                                else -> if (isGpmPhone && gpmLocalSelected) {
+                                    com.music.bitchord.ui.components.GpmLocalMusicTab(
+                                        currentSongId = player.song?.videoId,
+                                        isPlaying = player.isPlaying,
+                                        contentPadding = listPadding,
+                                        onPlaySongs = { localSongs, startIndex ->
+                                            playFrom(
+                                                localSongs,
+                                                startIndex,
+                                                QueueSource(
+                                                    context.getString(R.string.local_music),
+                                                    PlaybackSourceType.BROWSE,
+                                                    "local:all",
+                                                ),
+                                            )
+                                        },
+                                        onShuffleSongs = { localSongs ->
+                                            if (localSongs.isNotEmpty()) {
+                                                playFrom(
+                                                    localSongs.shuffled(),
+                                                    0,
+                                                    QueueSource(
+                                                        context.getString(R.string.local_music),
+                                                        PlaybackSourceType.BROWSE,
+                                                        "local:all",
+                                                    ),
+                                                )
+                                            }
+                                        },
+                                        onSongMore = openSongMenu,
+                                        onRequestPermission = { mediaPermissionLauncher.launch(mediaPermission) },
+                                    )
+                                } else if (isGpmPhone && gpmPlaylistsSelected) {
                                     val ytPlaylists = (libraryState as? UiState.Success)?.data?.shelves
                                         ?.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }
                                         ?.items
@@ -4620,7 +4654,9 @@ private fun BitChordApp(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .navigationBarsPadding(),
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .navigationBarsPadding()
+                                .padding(bottom = 8.dp),
                         ) {
                             QueueActionNoticeHost(queueNotice)
                             player.song?.let { song ->
@@ -4693,15 +4729,23 @@ private fun BitChordApp(
                         viewModel.closeMoodGenre()
                         when (tab) {
                             com.music.bitchord.ui.components.GpmTopTab.HOME -> {
+                                gpmLocalSelected = false
                                 gpmPlaylistsSelected = false
                                 selectedTab = TAB_HOME
                             }
                             com.music.bitchord.ui.components.GpmTopTab.LIBRARY -> {
+                                gpmLocalSelected = false
                                 gpmPlaylistsSelected = false
                                 selectedTab = TAB_LIBRARY
                             }
                             com.music.bitchord.ui.components.GpmTopTab.PLAYLISTS -> {
+                                gpmLocalSelected = false
                                 gpmPlaylistsSelected = true
+                                selectedTab = TAB_LIBRARY
+                            }
+                            com.music.bitchord.ui.components.GpmTopTab.LOCAL -> {
+                                gpmPlaylistsSelected = false
+                                gpmLocalSelected = true
                                 selectedTab = TAB_LIBRARY
                             }
                         }
@@ -4709,6 +4753,7 @@ private fun BitChordApp(
                     onOpenSearch = {
                         navigator.clear()
                         viewModel.closeMoodGenre()
+                        gpmLocalSelected = false
                         gpmPlaylistsSelected = false
                         selectedTab = TAB_SEARCH
                         viewModel.onQueryChange("")
@@ -4717,12 +4762,14 @@ private fun BitChordApp(
                     onOpenExplore = {
                         navigator.clear()
                         viewModel.closeMoodGenre()
+                        gpmLocalSelected = false
                         gpmPlaylistsSelected = false
                         selectedTab = TAB_EXPLORE
                     },
                     onOpenRadio = {
                         navigator.clear()
                         viewModel.closeMoodGenre()
+                        gpmLocalSelected = false
                         gpmPlaylistsSelected = false
                         selectedTab = TAB_RADIO
                     },
@@ -6746,8 +6793,9 @@ private fun FrostedMenuPanel(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val gpm = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = MaterialTheme.shapes.extraLarge
+    val shape = if (gpm) com.music.bitchord.ui.theme.GpmTokens.CardShape else MaterialTheme.shapes.extraLarge
     Box(
         Modifier
             .fillMaxSize()
@@ -6756,18 +6804,19 @@ private fun FrostedMenuPanel(
         contentAlignment = Alignment.TopEnd,
     ) {
         Surface(
-            color = Color.Transparent,
+            color = if (gpm) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = if (gpm) 8.dp else 0.dp,
             shape = shape,
             modifier = Modifier
                 .padding(top = 56.dp, end = 20.dp)
                 .width(IntrinsicSize.Max)
                 .clip(shape)
                 .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
+                    when {
+                        gpm -> Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                        reduceDynamicBlur -> Modifier.background(MaterialTheme.colorScheme.surface)
+                        else -> Modifier.optimizedHazeEffect(
                             state = hazeState,
                             style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
                         )

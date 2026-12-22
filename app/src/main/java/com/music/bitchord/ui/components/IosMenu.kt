@@ -131,6 +131,18 @@ private val LightMenu = IosMenuColors(
 /** The panel colours for the theme in force. */
 @Composable
 fun iosMenuColors(): IosMenuColors {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) {
+        val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        return IosMenuColors(
+            dark = dark,
+            fill = MaterialTheme.colorScheme.surfaceVariant,
+            rim = MaterialTheme.colorScheme.outline,
+            label = MaterialTheme.colorScheme.onSurface,
+            secondaryLabel = MaterialTheme.colorScheme.onSurfaceVariant,
+            separator = MaterialTheme.colorScheme.outline,
+            pressed = com.music.bitchord.ui.theme.GpmTokens.Orange.copy(alpha = 0.14f),
+        )
+    }
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     return when {
         MaterialTheme.colorScheme.background.luminance() >= 0.5f -> LightMenu
@@ -150,16 +162,6 @@ val IosMenuWidth = 256.dp
 
 /**
  * Shadow, slab and rim — the menu's material, without its contents.
- *
- * [translucent] lets what is behind show through the slab, as iOS menus do.
- * Something behind has to be blurred for that to read as frost rather than as
- * a page seen through tinted glass, so it is only translucent when it can blur
- * what is under it, under the slab only and for as long as the panel is up:
- * [backdrop] — the player recorded live, blurred with the page's hue drawn up —
- * or else [hazeState], the page's own haze, which every page is a source of.
- *
- * "Reduce dynamic blur" turns the frost off and the slab opaque: an unblurred
- * page seen through it is exactly what the frost was there to prevent.
  */
 @Composable
 fun Modifier.iosMenuPanel(
@@ -173,6 +175,18 @@ fun Modifier.iosMenuPanel(
     /** False where the caller casts [iosMenuShadow] itself, apart from the panel. */
     castsShadow: Boolean = true,
 ): Modifier {
+    if (com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current) {
+        val gpmShape = com.music.bitchord.ui.theme.GpmTokens.CardShape
+        val shadowed = if (castsShadow) {
+            shadow(elevation = 8.dp, shape = gpmShape, clip = false)
+        } else {
+            this
+        }
+        return shadowed
+            .clip(gpmShape)
+            .background(colors.fill, gpmShape)
+            .border(0.5.dp, colors.rim, gpmShape)
+    }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val blurs = translucent && !reduceDynamicBlur
@@ -277,6 +291,7 @@ fun RowScope.IosMenuQuickAction(
     onClick: () -> Unit,
 ) {
     val colors = iosMenuColors()
+    val gpm = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val color = if (enabled) colors.label else colors.secondaryLabel
@@ -284,7 +299,7 @@ fun RowScope.IosMenuQuickAction(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(if (gpm) com.music.bitchord.ui.theme.GpmTokens.CardShape else RoundedCornerShape(16.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -314,9 +329,6 @@ fun RowScope.IosMenuQuickAction(
  * One line of an iOS-style menu: the glyph leading in a fixed column, so the
  * labels line up whether a row has one or not, then the label with an
  * optional dimmer line under it, and an optional value at the far end.
- *
- * Pressing paints a rounded fill under the row rather than a ripple, the way
- * the panel's own platform does it.
  */
 @Composable
 fun IosMenuRow(
@@ -333,6 +345,7 @@ fun IosMenuRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = iosMenuColors()
+    val gpm = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val alpha = if (enabled) 1f else 0.4f
@@ -340,8 +353,8 @@ fun IosMenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = if (gpm) 4.dp else 8.dp)
+            .clip(if (gpm) com.music.bitchord.ui.theme.GpmTokens.CardShape else RoundedCornerShape(14.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
                 if (onClick != null) {
@@ -527,32 +540,28 @@ fun <T : Any> IosMenuPopover(
             // and the GPU draws a rounded rect's straight off, where a path's
             // is a mask the size of the panel rasterized on the CPU — again
             // at each new scale, every frame of the growth.
-            Box(Modifier.iosMenuShadow(IosMenuShadowShape))
+            val gpm = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
+            if (gpm) {
+                Box(Modifier.shadow(elevation = 8.dp, shape = com.music.bitchord.ui.theme.GpmTokens.CardShape, clip = false))
+            } else {
+                Box(Modifier.iosMenuShadow(IosMenuShadowShape))
+            }
             Box(
                 Modifier
                     // Taps between rows land on the panel, not the scrim under it.
                     .pointerInput(Unit) {}
                     .iosMenuPanel(
-                        translucent = true,
-                        backdrop = backdrop,
-                        hazeState = hazeState,
+                        translucent = !gpm,
+                        backdrop = if (gpm) null else backdrop,
+                        hazeState = if (gpm) null else hazeState,
                         castsShadow = false,
                     ),
                 propagateMinConstraints = true,
             ) {
-                // The rows in a layer of their own. The frost under them is
-                // drawn again on every frame of the growth — it holds the
-                // still in place while the panel scales over it — and drawn
-                // in the same layer, every label and glyph went with it, each
-                // frame at a new scale: rasterized again and uploaded again on
-                // the render thread. Apart, they are drawn once, full size,
-                // and only scaled. On a dark panel that layer is the blend's
-                // own, added onto the frost; on a light one it would wash the
-                // dark labels out, so it stays plain.
                 Column(
                     Modifier
                         .then(
-                            if (dark && !plain) {
+                            if (dark && !plain && !gpm) {
                                 Modifier.additiveChrome(true)
                             } else {
                                 Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

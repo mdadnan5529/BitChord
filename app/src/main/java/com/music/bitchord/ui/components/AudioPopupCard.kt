@@ -62,8 +62,12 @@ internal fun AudioPopupCard(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val gpm = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = LocalPlayerFrost.current
+    val cardShape = if (gpm) com.music.bitchord.ui.theme.GpmTokens.CardShape else POPUP_CARD_SHAPE
+    val titleColor = if (gpm) com.music.bitchord.ui.theme.GpmTokens.Orange else Color.White
+    val subtitleColor = if (gpm) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.7f)
 
     Box(
         modifier = modifier
@@ -80,11 +84,10 @@ internal fun AudioPopupCard(
         Column(
             modifier = Modifier
                 .width(POPUP_WIDTH)
-                .clip(POPUP_CARD_SHAPE)
+                .clip(cardShape)
                 .then(
-                    // The ⋯ menu's frost — see [PlayerDrawer], whose drawers
-                    // these popups open from.
                     when {
+                        gpm -> Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                         reduceDynamicBlur -> Modifier.background(MenuFrostDark)
                         frost != null -> with(frost) {
                             Modifier.frostPanel(POPUP_CARD_SHAPE, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
@@ -92,8 +95,6 @@ internal fun AudioPopupCard(
                         else -> Modifier.liveMenuFrost(hazeState, MenuFrostDark)
                     }
                 )
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -112,7 +113,7 @@ internal fun AudioPopupCard(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.W600,
                     ),
-                    color = Color.White,
+                    color = titleColor,
                     textAlign = TextAlign.Center,
                 )
                 Text(
@@ -122,7 +123,7 @@ internal fun AudioPopupCard(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                     ),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = subtitleColor,
                     textAlign = TextAlign.Center,
                 )
             }

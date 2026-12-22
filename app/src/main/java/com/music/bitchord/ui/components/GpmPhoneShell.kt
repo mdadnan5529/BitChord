@@ -28,10 +28,11 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -80,6 +81,7 @@ enum class GpmTopTab(val label: String) {
     HOME("HOME"),
     LIBRARY("LIBRARY"),
     PLAYLISTS("PLAYLISTS"),
+    LOCAL("LOCAL"),
 }
 
 /**
@@ -157,7 +159,7 @@ fun GpmPhoneShell(
                         ) {
                             if (!account?.thumbnailUrl.isNullOrBlank()) {
                                 AsyncImage(
-                                    model = account?.thumbnailUrl,
+                                    model = account.thumbnailUrl,
                                     contentDescription = null,
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -202,10 +204,16 @@ fun GpmPhoneShell(
                         onClick = { navigate { onSelectTopTab(GpmTopTab.LIBRARY) } },
                     )
                     GpmDrawerItem(
-                        icon = Icons.Rounded.QueueMusic,
+                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
                         label = "Playlists",
                         selected = showTabs && selectedTab == GpmTopTab.PLAYLISTS,
                         onClick = { navigate { onSelectTopTab(GpmTopTab.PLAYLISTS) } },
+                    )
+                    GpmDrawerItem(
+                        icon = Icons.Rounded.PhoneAndroid,
+                        label = "Local Music",
+                        selected = showTabs && selectedTab == GpmTopTab.LOCAL,
+                        onClick = { navigate { onSelectTopTab(GpmTopTab.LOCAL) } },
                     )
                     GpmDrawerItem(
                         icon = Icons.Rounded.History,

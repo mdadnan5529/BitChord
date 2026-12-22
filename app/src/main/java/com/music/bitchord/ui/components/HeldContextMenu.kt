@@ -145,28 +145,32 @@ fun <T : Any> HeldContextMenu(
         BackHandler(enabled = open, onBack = onDismiss)
     }
 
+    val gpm = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
-    // Plain white or black at half strength, so the blur shows through as
-    // frost rather than the surface greys reading as a flat slab over it. With
-    // no blur behind there is nothing for that to frost, so the plate firms up
-    // to stay legible over the bare scrim.
-    val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (reduceDynamicBlur) 0.85f else 0.5f)
-    val hairline = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
-    // The scrim does less work when the blur is there to push the page back,
-    // and more when it is the only thing doing it.
+    val noBlur = gpm || reduceDynamicBlur
+    val plate = if (gpm) {
+        MaterialTheme.colorScheme.surfaceVariant
+    } else {
+        (if (dark) Color.Black else Color.White).copy(alpha = if (reduceDynamicBlur) 0.85f else 0.5f)
+    }
+    val hairline = if (gpm) {
+        MaterialTheme.colorScheme.outline
+    } else if (dark) {
+        Color.White.copy(alpha = 0.10f)
+    } else {
+        Color.Black.copy(alpha = 0.06f)
+    }
     val scrimColor = when {
+        gpm -> Color.Black.copy(alpha = 0.50f)
         reduceDynamicBlur && dark -> Color.Black.copy(alpha = 0.62f)
         reduceDynamicBlur -> Color.Black.copy(alpha = 0.36f)
         dark -> Color.Black.copy(alpha = 0.30f)
         else -> Color.Black.copy(alpha = 0.10f)
     }
-    val cardShape = RoundedCornerShape(CARD_RADIUS)
+    val cardShape = if (gpm) com.music.bitchord.ui.theme.GpmTokens.CardShape else RoundedCornerShape(CARD_RADIUS)
     val platePadding = 8.dp
-    // The picture's corners run parallel to the plate's. It is taken inside
-    // whatever clip the item had, so a card rounded by a parent comes up
-    // square — and a square on a rounded plate reads as cut out of it.
-    val pictureShape = RoundedCornerShape(CARD_RADIUS - platePadding)
+    val pictureShape = if (gpm) com.music.bitchord.ui.theme.GpmTokens.SharpShape else RoundedCornerShape(CARD_RADIUS - platePadding)
 
     val insets = WindowInsets.safeDrawing
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
@@ -176,18 +180,14 @@ fun <T : Any> HeldContextMenu(
             .fillMaxSize()
             .onGloballyPositioned { overlayOffset = it.positionInWindow() }
             .then(if (inPlayerSheet) Modifier.containSheetGestures() else Modifier)
-            // Once it is on its way out nothing on it answers any more — a
-            // second tap on a row mid-exit would run its action twice.
             .then(if (open) Modifier else Modifier.pointerInput(Unit) { swallowAll() }),
         content = {
-            // The page, pushed back. One alpha fades the whole of it rather
-            // than a blur radius being animated per frame.
             val backdropAlpha = { progress.value.coerceIn(0f, 1f) }
             Spacer(
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (reduceDynamicBlur) {
+                        if (noBlur) {
                             Modifier
                         } else {
                             Modifier.optimizedHazeEffect(
@@ -207,11 +207,9 @@ fun <T : Any> HeldContextMenu(
                         onClick = onDismiss,
                     ),
             )
-            // The held item, on its plate. Sized by the layout below to the
-            // item's own bounds plus the plate's margin.
             Box(
                 Modifier
-                    .then(if (reduceMotion) Modifier else Modifier.shadow(20.dp, cardShape, clip = false))
+                    .then(if (reduceMotion) Modifier else Modifier.shadow(if (gpm) 8.dp else 20.dp, cardShape, clip = false))
                     .pointerInput(Unit) {}
                     .clip(cardShape)
                     .background(plate)
@@ -239,15 +237,11 @@ fun <T : Any> HeldContextMenu(
             }
             Column(
                 Modifier
-                    // Taps between rows land on the menu, not the scrim under it.
                     .pointerInput(Unit) {}
-                    // The same frosted plate the held item sits on, so the
-                    // item and its menu read as one thing lifted off the page.
                     .iosMenuPanel(fillOverride = plate, rimOverride = hairline)
                     .padding(vertical = 8.dp),
             ) {
-                // Added onto the plate, on a dark one only: see [IosMenuPopover].
-                Column(Modifier.additiveChrome(dark && !plain)) {
+                Column(Modifier.additiveChrome(dark && !plain && !gpm)) {
                     actions(menuItem)
                 }
             }
