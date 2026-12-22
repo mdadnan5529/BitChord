@@ -1,0 +1,66 @@
+name: Build GPM Phone APK
+
+on:
+  push:
+    branches: [gpm-phone-ui]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-gpm-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare local.properties
+        run: |
+          touch local.properties
+          chmod +x gradlew
+
+      - name: Build devDebug APK
+        env:
+          CI: 'true'
+        run: ./gradlew :app:assembleDevDebug
+
+      - name: Stage APK filenames
+        run: |
+          mkdir -p release-apks
+          cp app/build/outputs/apk/dev/debug/app-dev-arm64-v8a-debug.apk release-apks/BitChord-GPM-arm64-v8a-debug.apk
+          cp app/build/outputs/apk/dev/debug/app-dev-universal-debug.apk release-apks/BitChord-GPM-universal-debug.apk
+          ls -lh release-apks/
+          sha256sum release-apks/*.apk
+
+      - name: Upload Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-gpm-dev-debug
+          path: release-apks/*.apk
+
+      - name: Publish Pre-Release on Fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="gpm-theme-v1-dev-debug"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" release-apks/*.apk \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "BitChord GPM Theme (Android Phone, Dev Debug)" \
+            --notes "Classic Google Play Music (Material Design 1.0) Android phone UI overhaul built from branch \`gpm-phone-ui\`.
+
+          ### APKs
+          - **BitChord-GPM-arm64-v8a-debug.apk** — Recommended for modern Android phones
+          - **BitChord-GPM-universal-debug.apk** — Universal (arm64-v8a, armeabi-v7a, x86_64)
+
+          ### Scope
+          Android phone compact window (\`< 600.dp\`) only — TV, Wear OS, desktop, tablets/foldables, and audio/business logic remain untouched."
