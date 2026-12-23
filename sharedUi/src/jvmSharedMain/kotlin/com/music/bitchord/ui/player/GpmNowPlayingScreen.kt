@@ -1,7 +1,13 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,6 +146,9 @@ internal fun GpmNowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onJumpTo: (Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    onMoveInQueue: (Int, Int) -> Unit = { _, _ -> },
+    onQueueDragActiveChange: (Boolean) -> Unit = {},
+    onQueueAddAllToPlaylist: (List<Song>) -> Unit = {},
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
@@ -305,12 +314,15 @@ internal fun GpmNowPlayingScreen(
                         } else {
                             GpmLyricsPage(
                                 song = song,
+                                remoteArtUrl = remoteArtUrl,
+                                nerdStats = nerdStats,
                                 lyrics = lyrics,
                                 lyricsSource = lyricsSource,
                                 lyricsUnavailable = lyricsUnavailable,
                                 playhead = playhead,
                                 isPlaying = isPlaying,
                                 onSeekToLine = seekToLyric,
+                                onBackToCover = { scope.launch { pagerState.animateScrollToPage(0) } },
                             )
                         }
                     }
@@ -321,6 +333,9 @@ internal fun GpmNowPlayingScreen(
                         queueIndex = queueIndex,
                         onJumpTo = onJumpTo,
                         onRemoveFromQueue = onRemoveFromQueue,
+                        onMoveInQueue = onMoveInQueue,
+                        onQueueDragActiveChange = onQueueDragActiveChange,
+                        onSaveQueueAsPlaylist = onQueueAddAllToPlaylist,
                     )
                 }
                 GpmPlayerTab.INFO -> {
@@ -678,18 +693,84 @@ private fun GpmCoverPage(
 @Composable
 private fun GpmLyricsPage(
     song: Song,
+    remoteArtUrl: String?,
+    nerdStats: NerdStats.Snapshot?,
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
     lyricsUnavailable: Boolean,
     playhead: LyricPlayhead,
     isPlaying: Boolean,
     onSeekToLine: (Long) -> Unit,
+    onBackToCover: () -> Unit,
 ) {
+    val qualityBadge = formatQualitySummary(nerdStats)
+        ?: song.sourceQuality?.takeIf(String::isNotBlank)?.uppercase()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color(0xFF212121)),
     ) {
+        // Pinned Compact Mini-Header — tap to smoothly return to the full album cover.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF262626))
+                .clickable(onClick = onBackToCover)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                model = remoteArtUrl?.artworkAt(ROW_ART_PX) ?: song.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                contentDescription = song.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(GpmTokens.CardShape)
+                    .background(Color(0xFF333333)),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = song.title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = song.artist,
+                        fontSize = 13.sp,
+                        color = Color(0xFFB0B0B0),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (!qualityBadge.isNullOrBlank()) {
+                        Text(
+                            text = qualityBadge.uppercase(),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFB0B0B0),
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(GpmTokens.CardShape)
+                                .border(1.dp, Color(0xFF555555), GpmTokens.CardShape)
+                                .padding(horizontal = 4.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = Color(0xFF333333))
+
+        // Scrollable Synced Lyrics Stream occupying the remaining height.
         if (!lyrics.isNullOrEmpty()) {
             LyricsPanel(
                 lines = lyrics,
@@ -702,14 +783,17 @@ private fun GpmLyricsPage(
                 onRevealControls = {},
                 onHideControls = {},
                 centerFocus = true,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(Color(0xFF212121)),
             )
             if (lyricsSource != null) {
                 Text(
                     text = "Lyrics: ${lyricsSource.label}",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    color = Color(0xFF888888),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
                 )
             }
         } else {
@@ -719,7 +803,7 @@ private fun GpmLyricsPage(
             ) {
                 Text(
                     text = if (lyricsUnavailable) "No lyrics available for this track" else "Loading lyrics...",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color(0xFF888888),
                     fontSize = 14.sp,
                 )
             }
@@ -733,6 +817,9 @@ private fun GpmQueuePage(
     queueIndex: Int,
     onJumpTo: (Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
+    onMoveInQueue: (Int, Int) -> Unit,
+    onQueueDragActiveChange: (Boolean) -> Unit,
+    onSaveQueueAsPlaylist: (List<Song>) -> Unit,
 ) {
     if (queue.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -744,77 +831,165 @@ private fun GpmQueuePage(
         }
         return
     }
-    LazyColumn(
-        contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(queue, key = { idx, s -> "${s.videoId}-${s.queueEntryId ?: idx}" }) { index, item ->
-            val current = index == queueIndex
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        if (current) GpmTokens.Orange.copy(alpha = 0.14f)
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                    )
-                    .clickable { onJumpTo(index) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+
+    val density = LocalDensity.current
+    val rowHeightPx = with(density) { 58.dp.toPx() }
+    var draggingIndex by remember { mutableStateOf<Int?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Compact queue action strip with Save Queue as Playlist button.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF262626))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "${queue.size} tracks in queue",
+                fontSize = 12.sp,
+                color = Color(0xFFB0B0B0),
+            )
+            Surface(
+                color = GpmTokens.Orange,
+                shape = GpmTokens.CardShape,
+                modifier = Modifier.clickable { onSaveQueueAsPlaylist(queue) },
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.DragHandle,
-                    contentDescription = "Reorder track",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp),
+                Text(
+                    text = "SAVE AS PLAYLIST",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
-                Spacer(Modifier.width(8.dp))
-                if (current) {
-                    Icon(
-                        imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = "Playing",
-                        tint = GpmTokens.Orange,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    AsyncImage(
-                        model = item.thumbnailUrl?.artworkAt(ROW_ART_PX),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = Color(0xFF333333))
+
+        LazyColumn(
+            contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            itemsIndexed(queue, key = { idx, s -> "${s.videoId}-${s.queueEntryId ?: idx}" }) { index, item ->
+                val current = index == queueIndex
+                val isDragging = draggingIndex == index
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zIndex(if (isDragging) 1f else 0f)
+                        .graphicsLayer {
+                            translationY = if (isDragging) dragOffsetY else 0f
+                        }
+                        .background(
+                            when {
+                                isDragging -> Color(0xFF3A3A3A)
+                                current -> GpmTokens.Orange.copy(alpha = 0.14f)
+                                else -> MaterialTheme.colorScheme.surfaceVariant
+                            },
+                        )
+                        .clickable { onJumpTo(index) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .background(MaterialTheme.colorScheme.outline),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = item.title,
-                        fontSize = 14.sp,
-                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (current) GpmTokens.Orange else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = item.artist,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (!current) {
-                    IconButton(onClick = { onRemoveFromQueue(index) }) {
+                            .size(32.dp)
+                            .pointerInput(index, queue.size) {
+                                detectVerticalDragGestures(
+                                    onDragStart = {
+                                        draggingIndex = index
+                                        dragOffsetY = 0f
+                                        onQueueDragActiveChange(true)
+                                    },
+                                    onDragEnd = {
+                                        draggingIndex = null
+                                        dragOffsetY = 0f
+                                        onQueueDragActiveChange(false)
+                                    },
+                                    onDragCancel = {
+                                        draggingIndex = null
+                                        dragOffsetY = 0f
+                                        onQueueDragActiveChange(false)
+                                    },
+                                    onVerticalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val active = draggingIndex ?: return@detectVerticalDragGestures
+                                        dragOffsetY += dragAmount
+                                        val steps = (dragOffsetY / rowHeightPx).toInt()
+                                        if (steps != 0) {
+                                            val target = (active + steps).coerceIn(0, queue.lastIndex)
+                                            if (target != active) {
+                                                onMoveInQueue(active, target)
+                                                draggingIndex = target
+                                                dragOffsetY -= (target - active) * rowHeightPx
+                                            }
+                                        }
+                                    },
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Remove from queue",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            imageVector = Icons.Rounded.DragHandle,
+                            contentDescription = "Reorder track",
+                            tint = if (isDragging) GpmTokens.Orange else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
+                    Spacer(Modifier.width(6.dp))
+                    if (current) {
+                        Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = "Playing",
+                            tint = GpmTokens.Orange,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    } else {
+                        AsyncImage(
+                            model = item.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(MaterialTheme.colorScheme.outline),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = item.title,
+                            fontSize = 14.sp,
+                            fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (current) GpmTokens.Orange else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = item.artist,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (!current) {
+                        IconButton(onClick = { onRemoveFromQueue(index) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Remove from queue",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF333333))
             }
-            HorizontalDivider(thickness = 1.dp, color = Color(0xFF333333))
         }
     }
 }
