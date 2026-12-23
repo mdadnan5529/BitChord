@@ -454,7 +454,7 @@ fun GpmPhoneShell(
 
                     if (showTabs) {
                         val tabs = if (offlineOnly) {
-                            listOf(GpmTopTab.LOCAL, GpmTopTab.DOWNLOADS, GpmTopTab.PLAYLISTS)
+                            listOf(GpmTopTab.LOCAL, GpmTopTab.PLAYLISTS)
                         } else {
                             listOf(GpmTopTab.HOME, GpmTopTab.LIBRARY, GpmTopTab.PLAYLISTS, GpmTopTab.LOCAL)
                         }

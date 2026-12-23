@@ -1048,44 +1048,6 @@ private fun GpmTrackInfoPage(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GpmInfoCard(title = "Sound Output & DAC Routing") {
-            GpmInfoRow(
-                "Output Device",
-                activeOutput?.name?.takeIf(String::isNotBlank) ?: outputKindLabel,
-            )
-            GpmInfoRow("Device Type", outputKindLabel)
-            GpmInfoRow("Routing Path", routingMode)
-            if (outputFormat.summary.isNotBlank()) {
-                GpmInfoRow("Output Format", outputFormat.summary)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = routingExplanation,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(10.dp))
-            Surface(
-                color = GpmTokens.Orange,
-                shape = GpmTokens.CardShape,
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenPipeline),
-            ) {
-                Text(
-                    text = "VIEW FULL AUDIO SIGNAL PIPELINE",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 10.dp),
-                )
-            }
-        }
-
         GpmInfoCard(title = "Track Metadata") {
             GpmInfoRow("Title", song.title)
             GpmInfoRow("Artist", song.artist) { onOpenArtist(song.artistId, song.artist) }
@@ -1138,6 +1100,44 @@ private fun GpmTrackInfoPage(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
+            }
+        }
+
+        GpmInfoCard(title = "Sound Output & DAC Routing") {
+            GpmInfoRow(
+                "Output Device",
+                activeOutput?.name?.takeIf(String::isNotBlank) ?: outputKindLabel,
+            )
+            GpmInfoRow("Device Type", outputKindLabel)
+            GpmInfoRow("Routing Path", routingMode)
+            if (outputFormat.summary.isNotBlank()) {
+                GpmInfoRow("Output Format", outputFormat.summary)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = routingExplanation,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                color = GpmTokens.Orange,
+                shape = GpmTokens.CardShape,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenPipeline),
+            ) {
+                Text(
+                    text = "VIEW FULL AUDIO SIGNAL PIPELINE",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 10.dp),
+                )
             }
         }
     }
