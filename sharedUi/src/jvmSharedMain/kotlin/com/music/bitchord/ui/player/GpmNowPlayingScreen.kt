@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
@@ -110,6 +111,7 @@ private enum class GpmPlayerTab(val label: String) {
  * `LyricLine`, `NerdStats.current`, `LikeStatus`, queue callbacks) with zero
  * audio/business logic changes.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun GpmNowPlayingScreen(
     song: Song,
@@ -173,14 +175,18 @@ internal fun GpmNowPlayingScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(stableStatusBarInsets()),
+                modifier = Modifier.fillMaxWidth(),
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(GpmTokens.OrangeDark)
+                        .windowInsetsPadding(stableStatusBarInsets()),
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(52.dp)
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -191,27 +197,39 @@ internal fun GpmNowPlayingScreen(
                             tint = Color.White,
                         )
                     }
+                    val showNowPlayingLabel = activeTab == GpmPlayerTab.PLAYER.ordinal && pagerState.currentPage == 0
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 4.dp),
                     ) {
-                        Text(
-                            text = song.title,
-                            color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = song.artist,
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { onOpenArtist(song.artistId, song.artist) },
-                        )
+                        if (showNowPlayingLabel) {
+                            Text(
+                                text = "Now Playing",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else {
+                            Text(
+                                text = song.title,
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = song.artist,
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clickable { onOpenArtist(song.artistId, song.artist) },
+                            )
+                        }
                     }
                     IconButton(onClick = onOpenMenu) {
                         Icon(
@@ -331,11 +349,11 @@ internal fun GpmNowPlayingScreen(
                     .navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 18.dp),
             ) {
-                // Live source audio quality readout in crisp flat Material typography.
+                // Live source audio quality readout with extra vertical breathing room.
                 GpmQualityBadgeRow(
                     song = song,
                     nerdStats = nerdStats,
-                    modifier = Modifier.padding(bottom = 2.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
 
                 // Persistent #EF6C00 progress slider + timestamps.
@@ -359,12 +377,36 @@ internal fun GpmNowPlayingScreen(
                         isDragging = false
                         onSeekFraction(dragFraction)
                     },
+                    thumb = {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .shadow(2.dp, CircleShape, clip = false)
+                                .clip(CircleShape)
+                                .background(GpmTokens.Orange),
+                        )
+                    },
+                    track = { sliderState ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(MaterialTheme.colorScheme.outline),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(sliderState.value.coerceIn(0f, 1f))
+                                    .height(3.dp)
+                                    .background(GpmTokens.Orange),
+                            )
+                        }
+                    },
                     colors = SliderDefaults.colors(
                         thumbColor = GpmTokens.Orange,
                         activeTrackColor = GpmTokens.Orange,
                         inactiveTrackColor = MaterialTheme.colorScheme.outline,
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(28.dp),
                 )
 
                 Row(
@@ -703,7 +745,7 @@ private fun GpmQueuePage(
         return
     }
     LazyColumn(
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         itemsIndexed(queue, key = { idx, s -> "${s.videoId}-${s.queueEntryId ?: idx}" }) { index, item ->
@@ -711,17 +753,21 @@ private fun GpmQueuePage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                    .shadow(elevation = 1.dp, shape = GpmTokens.CardShape, clip = false)
-                    .clip(GpmTokens.CardShape)
                     .background(
-                        if (current) GpmTokens.Orange.copy(alpha = 0.12f)
+                        if (current) GpmTokens.Orange.copy(alpha = 0.14f)
                         else MaterialTheme.colorScheme.surfaceVariant,
                     )
                     .clickable { onJumpTo(index) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.DragHandle,
+                    contentDescription = "Reorder track",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
                 if (current) {
                     Icon(
                         imageVector = Icons.Rounded.GraphicEq,
@@ -768,6 +814,7 @@ private fun GpmQueuePage(
                     }
                 }
             }
+            HorizontalDivider(thickness = 1.dp, color = Color(0xFF333333))
         }
     }
 }

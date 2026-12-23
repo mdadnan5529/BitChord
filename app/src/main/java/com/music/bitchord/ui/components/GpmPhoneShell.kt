@@ -344,10 +344,14 @@ fun GpmPhoneShell(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(stableStatusBarInsets()),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(GpmTokens.OrangeDark)
+                            .windowInsetsPadding(stableStatusBarInsets()),
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

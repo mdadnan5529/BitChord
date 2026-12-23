@@ -72,6 +72,7 @@ private enum class GpmLocalView(val label: String) {
     SONGS("SONGS"),
     ALBUMS("ALBUMS"),
     ARTISTS("ARTISTS"),
+    GENRES("GENRES"),
 }
 
 private data class LocalAlbumGroup(
@@ -288,36 +289,36 @@ fun GpmLocalMusicTab(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(
-            start = 10.dp,
-            end = 10.dp,
+            start = 8.dp,
+            end = 8.dp,
             top = contentPadding.calculateTopPadding() + 4.dp,
-            bottom = contentPadding.calculateBottomPadding() + 12.dp,
+            bottom = contentPadding.calculateBottomPadding() + 8.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // Aesthetic Hero Stats Card with GPM orange header accent strip.
+        // Compact Hero Stats Card with GPM orange header accent strip.
         item(key = "local-hero") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(3.dp, GpmTokens.CardShape, clip = false)
+                    .shadow(2.dp, GpmTokens.CardShape, clip = false)
                     .clip(GpmTokens.CardShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(3.dp)
                         .background(GpmTokens.Orange),
                 )
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(38.dp)
                                 .clip(GpmTokens.CardShape)
                                 .background(GpmTokens.Orange),
                             contentAlignment = Alignment.Center,
@@ -326,14 +327,14 @@ fun GpmLocalMusicTab(
                                 imageVector = Icons.Rounded.MusicNote,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(22.dp),
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = "On Device Music",
-                                fontSize = 18.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -344,7 +345,7 @@ fun GpmLocalMusicTab(
                                     append(" · ${artists.size} artists")
                                     if (losslessCount > 0) append(" · $losslessCount lossless")
                                 },
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -569,6 +570,33 @@ fun GpmLocalMusicTab(
                     GpmLocalArtistCard(
                         artist = artist,
                         onClick = { onPlaySongs(artist.songs, 0) },
+                    )
+                }
+            }
+            viewMode == GpmLocalView.GENRES -> {
+                val genreGroups = songs
+                    .groupBy { "Unknown Genre" }
+                    .entries
+                    .sortedBy { it.key.lowercase() }
+                    .map { (genreName, tracks) ->
+                        LocalArtistGroup(
+                            name = genreName,
+                            albumCount = tracks.size,
+                            thumbnailUrl = tracks.firstNotNullOfOrNull { it.thumbnailUrl },
+                            songs = tracks,
+                        )
+                    }
+                    .let { list ->
+                        val q = filterQuery.trim().lowercase()
+                        if (q.isEmpty()) list else list.filter { it.name.lowercase().contains(q) }
+                    }
+                itemsIndexed(
+                    items = genreGroups,
+                    key = { idx, g -> "local-genre-${g.name}-$idx" },
+                ) { _, group ->
+                    GpmLocalArtistCard(
+                        artist = group,
+                        onClick = { onPlaySongs(group.songs, 0) },
                     )
                 }
             }

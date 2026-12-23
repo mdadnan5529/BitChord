@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
@@ -509,6 +510,25 @@ fun SettingsScreen(
                         subtitle = account?.email?.takeIf { it.isNotBlank() }
                             ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
                         onClick = onAccountScrobbling,
+                    )
+                }
+                row("Set as default launcher", "home", "launcher", "default") {
+                    SettingsRow(
+                        icon = androidx.compose.material.icons.Icons.Rounded.Home,
+                        title = "Set as default launcher",
+                        subtitle = "Choose BitChord Play Music as your home screen",
+                        onClick = {
+                            val homeSettings = Intent(android.provider.Settings.ACTION_HOME_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(homeSettings) }.onFailure {
+                                val chooser = Intent(Intent.ACTION_MAIN).apply {
+                                    addCategory(Intent.CATEGORY_HOME)
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                runCatching { context.startActivity(Intent.createChooser(chooser, "Select Home App")) }
+                            }
+                        },
                     )
                 }
                 // Sits with the account rather than with Playback: a party is up to
