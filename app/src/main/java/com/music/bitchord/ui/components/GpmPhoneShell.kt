@@ -82,14 +82,14 @@ enum class GpmTopTab(val label: String) {
     LIBRARY("LIBRARY"),
     PLAYLISTS("PLAYLISTS"),
     LOCAL("LOCAL"),
+    DOWNLOADS("DOWNLOADS"),
 }
 
 /**
  * Classic Google Play Music (Material Design 1.0) Android phone shell:
  * - Solid `#EF6C00` Top App Bar with hamburger/back, search, and overflow actions
  * - Left-side `ModalNavigationDrawer` for secondary destinations and settings
- * - Sliding `TabRow` with uppercase labels (**HOME**, **LIBRARY**, **PLAYLISTS**)
- *   and a crisp white underline indicator
+ * - Sliding `TabRow` with uppercase labels (adapts automatically in Offline Mode Only)
  * - Zero bottom navigation bar and zero Haze/frosted-glass blur
  */
 @Composable
@@ -99,6 +99,8 @@ fun GpmPhoneShell(
     selectedTab: GpmTopTab,
     showTabs: Boolean,
     showBack: Boolean,
+    offlineOnly: Boolean,
+    onToggleOfflineOnly: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSelectTopTab: (GpmTopTab) -> Unit,
     onOpenSearch: () -> Unit,
@@ -191,24 +193,56 @@ fun GpmPhoneShell(
                     }
 
                     Spacer(Modifier.height(8.dp))
-                    GpmDrawerItem(
-                        icon = Icons.Rounded.Home,
-                        label = "Listen Now (Home)",
-                        selected = showTabs && selectedTab == GpmTopTab.HOME,
-                        onClick = { navigate { onSelectTopTab(GpmTopTab.HOME) } },
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "Offline Mode Only",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (offlineOnly) GpmTokens.Orange else MaterialTheme.colorScheme.onBackground,
+                            )
+                            Text(
+                                text = "Local, Downloads & Playlists only",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = offlineOnly,
+                            onCheckedChange = { enabled ->
+                                onToggleOfflineOnly(enabled)
+                            },
+                            colors = androidx.compose.material3.SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = GpmTokens.Orange,
+                            ),
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 6.dp),
+                        color = MaterialTheme.colorScheme.outline,
                     )
-                    GpmDrawerItem(
-                        icon = Icons.Rounded.LibraryMusic,
-                        label = "Music Library",
-                        selected = showTabs && selectedTab == GpmTopTab.LIBRARY,
-                        onClick = { navigate { onSelectTopTab(GpmTopTab.LIBRARY) } },
-                    )
-                    GpmDrawerItem(
-                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                        label = "Playlists",
-                        selected = showTabs && selectedTab == GpmTopTab.PLAYLISTS,
-                        onClick = { navigate { onSelectTopTab(GpmTopTab.PLAYLISTS) } },
-                    )
+
+                    if (!offlineOnly) {
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.Home,
+                            label = "Listen Now (Home)",
+                            selected = showTabs && selectedTab == GpmTopTab.HOME,
+                            onClick = { navigate { onSelectTopTab(GpmTopTab.HOME) } },
+                        )
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.LibraryMusic,
+                            label = "Music Library",
+                            selected = showTabs && selectedTab == GpmTopTab.LIBRARY,
+                            onClick = { navigate { onSelectTopTab(GpmTopTab.LIBRARY) } },
+                        )
+                    }
                     GpmDrawerItem(
                         icon = Icons.Rounded.PhoneAndroid,
                         label = "Local Music",
@@ -216,46 +250,55 @@ fun GpmPhoneShell(
                         onClick = { navigate { onSelectTopTab(GpmTopTab.LOCAL) } },
                     )
                     GpmDrawerItem(
-                        icon = Icons.Rounded.History,
-                        label = "Recents & History",
-                        selected = false,
-                        onClick = { navigate(onOpenHistory) },
-                    )
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-
-                    GpmDrawerItem(
-                        icon = Icons.Rounded.Explore,
-                        label = "Browse / Explore",
-                        selected = false,
-                        onClick = { navigate(onOpenExplore) },
-                    )
-                    GpmDrawerItem(
-                        icon = Icons.Rounded.Radio,
-                        label = "Radio & Mixes",
-                        selected = false,
-                        onClick = { navigate(onOpenRadio) },
-                    )
-                    GpmDrawerItem(
                         icon = Icons.Rounded.Download,
                         label = "Downloads",
-                        selected = false,
+                        selected = showTabs && selectedTab == GpmTopTab.DOWNLOADS,
                         onClick = { navigate(onOpenDownloads) },
                     )
                     GpmDrawerItem(
-                        icon = Icons.Rounded.AutoAwesome,
-                        label = "Replay",
-                        selected = false,
-                        onClick = { navigate(onOpenReplay) },
+                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        label = "Playlists",
+                        selected = showTabs && selectedTab == GpmTopTab.PLAYLISTS,
+                        onClick = { navigate { onSelectTopTab(GpmTopTab.PLAYLISTS) } },
                     )
+                    if (!offlineOnly) {
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.History,
+                            label = "Recents & History",
+                            selected = false,
+                            onClick = { navigate(onOpenHistory) },
+                        )
+                    }
 
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 8.dp),
                         color = MaterialTheme.colorScheme.outline,
                     )
+
+                    if (!offlineOnly) {
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.Explore,
+                            label = "Browse / Explore",
+                            selected = false,
+                            onClick = { navigate(onOpenExplore) },
+                        )
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.Radio,
+                            label = "Radio & Mixes",
+                            selected = false,
+                            onClick = { navigate(onOpenRadio) },
+                        )
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.AutoAwesome,
+                            label = "Replay",
+                            selected = false,
+                            onClick = { navigate(onOpenReplay) },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
 
                     GpmDrawerItem(
                         icon = Icons.Rounded.Equalizer,
@@ -263,18 +306,20 @@ fun GpmPhoneShell(
                         selected = false,
                         onClick = { navigate(onOpenEqualizer) },
                     )
-                    GpmDrawerItem(
-                        icon = Icons.Rounded.Cloud,
-                        label = "Sources",
-                        selected = false,
-                        onClick = { navigate(onOpenSources) },
-                    )
-                    GpmDrawerItem(
-                        icon = Icons.Rounded.Group,
-                        label = "Listen Together",
-                        selected = false,
-                        onClick = { navigate(onOpenListenTogether) },
-                    )
+                    if (!offlineOnly) {
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.Cloud,
+                            label = "Sources",
+                            selected = false,
+                            onClick = { navigate(onOpenSources) },
+                        )
+                        GpmDrawerItem(
+                            icon = Icons.Rounded.Group,
+                            label = "Listen Together",
+                            selected = false,
+                            onClick = { navigate(onOpenListenTogether) },
+                        )
+                    }
                     GpmDrawerItem(
                         icon = Icons.Rounded.Settings,
                         label = "Settings",
@@ -404,15 +449,20 @@ fun GpmPhoneShell(
                     }
 
                     if (showTabs) {
-                        val tabs = GpmTopTab.entries
+                        val tabs = if (offlineOnly) {
+                            listOf(GpmTopTab.LOCAL, GpmTopTab.DOWNLOADS, GpmTopTab.PLAYLISTS)
+                        } else {
+                            listOf(GpmTopTab.HOME, GpmTopTab.LIBRARY, GpmTopTab.PLAYLISTS, GpmTopTab.LOCAL)
+                        }
+                        val activeIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
                         TabRow(
-                            selectedTabIndex = selectedTab.ordinal,
+                            selectedTabIndex = activeIndex,
                             containerColor = GpmTokens.Orange,
                             contentColor = Color.White,
                             indicator = { tabPositions ->
-                                if (selectedTab.ordinal in tabPositions.indices) {
+                                if (activeIndex in tabPositions.indices) {
                                     TabRowDefaults.SecondaryIndicator(
-                                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab.ordinal]),
+                                        modifier = Modifier.tabIndicatorOffset(tabPositions[activeIndex]),
                                         height = 3.dp,
                                         color = Color.White,
                                     )
@@ -428,9 +478,9 @@ fun GpmPhoneShell(
                                     text = {
                                         Text(
                                             text = tab.label,
-                                            fontSize = 13.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            letterSpacing = 0.8.sp,
+                                            letterSpacing = 0.6.sp,
                                             color = if (isSelected) Color.White else Color.White.copy(alpha = 0.72f),
                                             maxLines = 1,
                                         )

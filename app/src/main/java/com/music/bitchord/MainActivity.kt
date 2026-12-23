@@ -581,6 +581,7 @@ private fun BitChordApp(
     val isGpmPhone = com.music.bitchord.ui.theme.LocalGpmPhoneTheme.current
     var gpmPlaylistsSelected by rememberSaveable { mutableStateOf(false) }
     var gpmLocalSelected by rememberSaveable { mutableStateOf(false) }
+    var gpmOfflineOnly by rememberSaveable { mutableStateOf(false) }
     val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported() && !isGpmPhone
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
@@ -4723,6 +4724,21 @@ private fun BitChordApp(
                     selectedTab = gpmTopTab,
                     showTabs = gpmShowTabs,
                     showBack = gpmShowBack,
+                    offlineOnly = gpmOfflineOnly,
+                    onToggleOfflineOnly = { enabled ->
+                        gpmOfflineOnly = enabled
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        if (enabled) {
+                            gpmPlaylistsSelected = false
+                            gpmLocalSelected = true
+                            selectedTab = TAB_LIBRARY
+                        } else {
+                            gpmLocalSelected = false
+                            gpmPlaylistsSelected = false
+                            selectedTab = TAB_HOME
+                        }
+                    },
                     onBack = goBack,
                     onSelectTopTab = { tab ->
                         navigator.clear()
@@ -4747,6 +4763,9 @@ private fun BitChordApp(
                                 gpmPlaylistsSelected = false
                                 gpmLocalSelected = true
                                 selectedTab = TAB_LIBRARY
+                            }
+                            com.music.bitchord.ui.components.GpmTopTab.DOWNLOADS -> {
+                                navigator.push(AppRoute.Downloads)
                             }
                         }
                     },

@@ -97,8 +97,7 @@ import com.music.bitchord.ui.theme.stableStatusBarInsets
 import kotlinx.coroutines.launch
 
 private enum class GpmPlayerTab(val label: String) {
-    COVER("ART"),
-    LYRICS("LYRICS"),
+    PLAYER("PLAYER"),
     QUEUE("QUEUE"),
     INFO("INFO"),
 }
@@ -155,21 +154,10 @@ internal fun GpmNowPlayingScreen(
     }
 
     val scope = rememberCoroutineScope()
-    var activeTab by remember { mutableIntStateOf(GpmPlayerTab.COVER.ordinal) }
+    var activeTab by remember { mutableIntStateOf(GpmPlayerTab.PLAYER.ordinal) }
     var showPipelineDialog by remember { mutableStateOf(false) }
     val pipelineHaze = remember { dev.chrisbanes.haze.HazeState() }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
-
-    // Keep ART/LYRICS tabs synchronized with horizontal swiping on the cover/lyrics pager.
-    LaunchedEffect(pagerState.currentPage) {
-        if (activeTab == GpmPlayerTab.COVER.ordinal || activeTab == GpmPlayerTab.LYRICS.ordinal) {
-            activeTab = if (pagerState.currentPage == 1) {
-                GpmPlayerTab.LYRICS.ordinal
-            } else {
-                GpmPlayerTab.COVER.ordinal
-            }
-        }
-    }
 
     Box(modifier = modifier.fillMaxSize()) {
     Column(
@@ -255,10 +243,8 @@ internal fun GpmNowPlayingScreen(
                             selected = selected,
                             onClick = {
                                 activeTab = tab.ordinal
-                                when (tab) {
-                                    GpmPlayerTab.COVER -> scope.launch { pagerState.animateScrollToPage(0) }
-                                    GpmPlayerTab.LYRICS -> scope.launch { pagerState.animateScrollToPage(1) }
-                                    else -> Unit
+                                if (tab == GpmPlayerTab.PLAYER) {
+                                    scope.launch { pagerState.animateScrollToPage(0) }
                                 }
                             },
                             text = {
@@ -276,7 +262,7 @@ internal fun GpmNowPlayingScreen(
             }
         }
 
-        // Main stage: swipeable Art/Lyrics pager, or Queue, or Track Info/Telemetry.
+        // Main stage: swipeable Art/Lyrics pager inside PLAYER, or Queue, or Track Info/Telemetry.
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -284,7 +270,7 @@ internal fun GpmNowPlayingScreen(
                 .background(MaterialTheme.colorScheme.background),
         ) {
             when (GpmPlayerTab.entries[activeTab]) {
-                GpmPlayerTab.COVER, GpmPlayerTab.LYRICS -> {
+                GpmPlayerTab.PLAYER -> {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),

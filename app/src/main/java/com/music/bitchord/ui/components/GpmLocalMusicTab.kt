@@ -293,7 +293,7 @@ fun GpmLocalMusicTab(
             top = contentPadding.calculateTopPadding() + 4.dp,
             bottom = contentPadding.calculateBottomPadding() + 12.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // Aesthetic Hero Stats Card with GPM orange header accent strip.
         item(key = "local-hero") {
@@ -516,6 +516,7 @@ fun GpmLocalMusicTab(
                         Icon(Icons.Rounded.Close, null, tint = GpmTokens.Orange, modifier = Modifier.size(16.dp))
                     }
                 }
+                Spacer(Modifier.height(10.dp))
             }
         }
 
@@ -593,18 +594,18 @@ private fun GpmLocalTrackCard(
                 else MaterialTheme.colorScheme.surfaceVariant,
             )
             .clickable(onClick = onClick)
-            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
+            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(40.dp)
                 .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
             contentAlignment = Alignment.Center,
         ) {
             if (!song.thumbnailUrl.isNullOrBlank()) {
                 AsyncImage(
-                    model = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                    model = song.thumbnailUrl.artworkAt(ROW_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -614,7 +615,7 @@ private fun GpmLocalTrackCard(
                     imageVector = Icons.Rounded.MusicNote,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             if (isCurrent && isPlaying) {
@@ -628,58 +629,28 @@ private fun GpmLocalTrackCard(
                         imageVector = Icons.Rounded.GraphicEq,
                         contentDescription = "Playing",
                         tint = GpmTokens.Orange,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Text(
+            text = song.title,
+            fontSize = 14.sp,
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+            color = if (isCurrent) GpmTokens.Orange else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        song.durationText?.takeIf(String::isNotBlank)?.let { dur ->
+            Spacer(Modifier.width(8.dp))
             Text(
-                text = song.title,
-                fontSize = 14.sp,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = if (isCurrent) GpmTokens.Orange else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = buildString {
-                    append(song.artist.ifBlank { "Unknown Artist" })
-                    song.albumName?.takeIf(String::isNotBlank)?.let {
-                        append(" · ")
-                        append(it)
-                    }
-                },
+                text = dur,
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
-            Row(
-                modifier = Modifier.padding(top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                song.durationText?.takeIf(String::isNotBlank)?.let { dur ->
-                    Text(
-                        text = dur,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                song.sourceQuality?.takeIf(String::isNotBlank)?.let { q ->
-                    Text(
-                        text = q.uppercase(),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GpmTokens.Orange,
-                        modifier = Modifier
-                            .border(0.5.dp, GpmTokens.Orange, GpmTokens.CardShape)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                    )
-                }
-            }
         }
         IconButton(onClick = onMore) {
             Icon(

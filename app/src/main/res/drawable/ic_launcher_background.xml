@@ -7,14 +7,19 @@
     <path android:pathData="M0,0h1024v1024h-1024z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="512"
-                android:startY="0"
-                android:endX="512"
-                android:endY="1024"
+                android:startX="160"
+                android:startY="80"
+                android:endX="880"
+                android:endY="960"
                 android:type="linear">
-                <item android:color="#FB5C74" android:offset="0.0" />
-                <item android:color="#FA233B" android:offset="1.0" />
+                <item android:color="#FFA726" android:offset="0.0" />
+                <item android:color="#EF6C00" android:offset="0.55" />
+                <item android:color="#D84315" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+    <!-- Subtle geometric sheen inspired by classic Play Music triangle facet -->
+    <path
+        android:fillColor="#18FFFFFF"
+        android:pathData="M0,0 L1024,0 L1024,420 L0,760 Z" />
 </vector>
