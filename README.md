@@ -3,32 +3,50 @@
 <br/>
 <br/>
 
-<img src="Logo.png" alt="BitChord app icon" width="200" />
+<img src="Logo.png" alt="BitChord Play Music app icon" width="200" />
 
-# BitChord
+# BitChord Play Music
 
-### Aesthetic YouTube Music Client
-
-<br/>
-
-[![Latest release](https://img.shields.io/github/v/release/kushagrasinghx/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/releases)
-[![License](https://img.shields.io/github/license/kushagrasinghx/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/kushagrasinghx/BitChord/total?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/releases)
-[![Listening now](https://api.bitchord.kushagrasingh.in/api/stats/live/badge.svg)](https://api.bitchord.kushagrasingh.in/api/stats/live)
+### Classic Google Play Music (Material 1.0) Fork of [BitChord](https://github.com/kushagrasinghx/BitChord)
 
 <br/>
 
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
+[![Latest release](https://img.shields.io/github/v/release/mdadnan5529/BitChord?include_prereleases&style=for-the-badge&labelColor=0d1117)](https://github.com/mdadnan5529/BitChord/releases)
+[![License](https://img.shields.io/github/license/mdadnan5529/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/mdadnan5529/BitChord/blob/gpm-phone-ui/LICENSE)
+[![Upstream BitChord](https://img.shields.io/badge/Upstream-kushagrasinghx%2FBitChord-orange?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord)
 
 <br/>
 
-<a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Featured on FMHY" height="55"/></a>
-<a href="https://trendshift.io/repositories/177639?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-177639" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/177639" alt="kushagrasinghx%2FBitChord | Trendshift" width="250" height="55"/></a>
+[**About This Fork**](#about-this-fork) · [**What's New**](#whats-new-in-this-fork) · [**Core Features**](#features) · [**Download**](#download) · [**Credits**](#credits) · [**Disclaimer**](#disclaimer)
 
 </div>
 
 > [!IMPORTANT]
-> BitChord is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+> **BitChord Play Music** is an unofficial fork of [**BitChord**](https://github.com/kushagrasinghx/BitChord). **Full credit for the base app, core playback engine, audio pipeline, and architecture goes to [kushagrasinghx](https://github.com/kushagrasinghx) and the upstream BitChord contributors.**
+>
+> This project is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+
+---
+
+## <a id="about-this-fork"></a>About This Fork
+
+This repository (`gpm-phone-ui` branch) transforms [BitChord](https://github.com/kushagrasinghx/BitChord) into **BitChord Play Music**, combining BitChord's powerful Hi-Res playback engine with a nostalgic **Google Play Music (Material 1.0)** phone interface, enhanced local music management, offline mode, and optional Home launcher support.
+
+---
+
+## <a id="whats-new-in-this-fork"></a>What's New in This Fork
+
+- **Classic Google Play Music UI Overhaul** — Material 1.0-inspired phone shell, refined navigation spacing, status bar tinting, and consistently themed context/popup menus.
+- **Refreshed Identity & Launcher Support** — Renamed to **BitChord Play Music** with an updated launcher icon, plus optional Android **Home Launcher** support and an in-app launcher setting.
+- **Redesigned Now Playing Screen**
+  - **Classic seek bar** and **mini-player progress bar**.
+  - **Swipeable synced lyrics** directly inside the **PLAYER** tab with a **split-header lyrics view**.
+  - **Interactive Queue** with working drag-and-drop reordering, drag handles, and **Save queue as playlist**.
+  - **INFO tab** featuring a **DAC / audio output routing card** placed at the bottom for easy inspection.
+- **Local Music & Offline Mode**
+  - Dedicated **LOCAL** music tab with simplified rows and a **GENRES** tab for browsing your device library.
+  - **Offline Mode** toggle that streamlines the UI (including hiding the Downloads tab when offline).
+- **Automated APK Builds** — GitHub Actions workflow (`.github/workflows/gpm-apk.yml`) builds the `devDebug` APK and publishes pre-releases automatically.
 
 ---
 
@@ -36,7 +54,7 @@
 
 <img src="Banner.png" alt="BitChord banner" width="100%" />
 
-<h1><a id="features"></a>Features</h1>
+<h1><a id="features"></a>Core BitChord Features</h1>
 
 <table>
   <tr>
@@ -57,7 +75,7 @@
 - **Spotify integration** — connect your account to play your playlists and Liked Songs.
 - **Discord Rich Presence** — in-app login, live track/artist/album and progress.
 - **Scrobbling** to Last.fm and ListenBrainz.
-- **Pluggable sources** — add, edit, test and health-check module sources.
+- **Pluggable sources** — add, edit, test and health-check module/addon sources.
 - **Proxy support** — HTTP and SOCKS5 proxies with optional authentication, plus per-source overrides. [Details](docs/PROXY.md).
 
     </td>
@@ -68,7 +86,7 @@
 - **Word-synced lyrics** — word/syllable-level highlighting from multiple sources.
 - **Lyrics providers** — credit to [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net) and [Genius](https://genius.com).
 - **Dynamic, artwork-driven theming** — Material palette extracted from album art.
-- **Frosted-glass UI** — Telegram-style translucent bars via Haze, Material 3 theming.
+- **Frosted-glass UI** — translucent bars via Haze, alongside the classic GPM Material 1.0 phone UI in this fork.
 
 #### Controls & Tweaks
 - **Per-network audio quality** — separate quality ceilings for Wi-Fi and mobile data.
@@ -90,12 +108,11 @@
 
 <h1><a id="download"></a>Download</h1>
 
-<a href="https://github.com/kushagrasinghx/BitChord/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
+<a href="https://github.com/mdadnan5529/BitChord/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
 
-Grab the latest signed APK from the [Releases](https://github.com/kushagrasinghx/BitChord/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
+Grab the latest **BitChord Play Music** pre-release APK from this fork's [Releases](https://github.com/mdadnan5529/BitChord/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
-On Windows, macOS, Linux or the web? Get **[BitChord for PC](https://github.com/TeamBitChord/BitChord-PC)**.
-
+Looking for the original **BitChord**? Visit the [upstream releases](https://github.com/kushagrasinghx/BitChord/releases) or [BitChord for PC](https://github.com/TeamBitChord/BitChord-PC).
 
 </div>
 
@@ -103,33 +120,30 @@ On Windows, macOS, Linux or the web? Get **[BitChord for PC](https://github.com/
 
 <div align="center">
 
-<h1><a id="contributing"></a>Contributing</h1>
+<h1><a id="credits"></a>Credits & Support Upstream</h1>
 
-We welcome contributions to BitChord! Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
-
-[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
+All credit for the original **BitChord** app goes to [**kushagrasinghx**](https://github.com/kushagrasinghx) and the upstream BitChord contributors.
 
 ### Thanks to all contributors ❤
 
-<a href="https://github.com/kushagrasinghx/BitChord/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/kushagrasinghx/BitChord/contributors/contributors.svg" />
+<a href="https://github.com/mdadnan5529/BitChord/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=mdadnan5529/BitChord" alt="BitChord Play Music contributors" />
 </a>
 
-</div>
+<br/>
 
----
+<sub>Upstream BitChord contributors: [kushagrasinghx/BitChord contributors](https://github.com/kushagrasinghx/BitChord/graphs/contributors)</sub>
 
-<div align="center">
+### Support
 
-<h1><a id="support"></a>Support</h1>
+BitChord is free and always will be. If you enjoy this fork, please consider starring the repo and supporting the original BitChord creator:
 
-BitChord is free and always will be — if it's earned a spot in your rotation, you can chip in here:
-
-<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
-<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
+<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support BitChord creator on Ko-fi" height="55"/></a>
+<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support BitChord on PayPal" height="55"/></a>
 
 <br/>
-<img src="upi_support.jpg" alt="UPI Support" width="250" />
+
+[**Upstream BitChord**](https://github.com/kushagrasinghx/BitChord) · [**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Additional Docs**](ADDITIONAL.md)
 
 </div>
 
@@ -139,12 +153,12 @@ BitChord is free and always will be — if it's earned a spot in your rotation, 
 
 <h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
 
-BitChord is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
+BitChord Play Music and upstream BitChord are independent, community-driven third-party audio players and clients. They are **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
 
-* **No Media Hosting:** BitChord does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
+* **No Media Hosting:** This app does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
 * **Fair Use & API Usage:** This software is created solely for personal research, educational, and fair-use purposes. The user is entirely responsible for ensuring their usage aligns with their local copyright laws and YouTube Terms of Service.
-* **No Ad-Blocking Guarantee:** While BitChord focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
-* **Copyleft:** BitChord is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
+* **No Ad-Blocking Guarantee:** While the app focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
+* **Copyleft:** This project is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
 
 </div>
 
